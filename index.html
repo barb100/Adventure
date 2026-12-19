@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>The Ashen Realm — First Light</title>
+<title>The Ashen Realm — First Light: Turn-Based RPG</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101522;color:#fff;font-family:system-ui,-apple-system,sans-serif}
 #game{position:fixed;inset:0}canvas{display:block}
@@ -13,7 +13,7 @@
 #help{position:absolute;left:50%;top:12px;transform:translateX(-50%);font-size:12px;text-align:center;max-width:45vw}
 #dialog{position:absolute;bottom:110px;left:50%;transform:translateX(-50%);width:min(560px,90vw);display:none;pointer-events:auto}
 #dialog button,#creator button{background:#d6a85b;color:#20170b;border:0;border-radius:10px;padding:9px 14px;font-weight:700}
-#controls{position:absolute;bottom:20px;left:20px;right:20px;display:flex;justify-content:space-between;align-items:end;pointer-events:auto}
+#quest{position:absolute;top:112px;left:12px;font-size:12px;max-width:230px}#quest span{color:#f2d49a}#controls{position:absolute;bottom:20px;left:20px;right:20px;display:flex;justify-content:space-between;align-items:end;pointer-events:auto}
 #stick{width:126px;height:126px;border-radius:50%;background:#dce8ff22;border:2px solid #dce8ff66;position:relative;touch-action:none}
 #nub{position:absolute;width:48px;height:48px;border-radius:50%;background:#dce8ff99;left:37px;top:37px}
 .actions{display:flex;gap:10px;align-items:end}
@@ -25,17 +25,52 @@
 #creator input,#creator select{width:100%;padding:10px;border-radius:9px;border:1px solid #60728a;background:#202d40;color:white}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 #creator button{margin-top:16px;width:100%;font-size:16px}
-@media(max-width:600px){#help{top:66px;max-width:80vw}#status{top:12px}#controls{bottom:15px}#stick{width:112px;height:112px}#nub{left:31px;top:31px}}
+@media(max-width:600px){#help{top:66px;max-width:80vw}#status{top:12px}#quest{top:112px}#controls{bottom:15px;left:10px;right:10px}#stick{width:100px;height:100px;flex-shrink:0}#nub{left:25px;top:25px}.actions{gap:4px}.actions button{width:48px;height:48px;font-size:9px}}
+
+/* First Light visual polish */
+body{background:#111a27}
+.panel{background:linear-gradient(145deg,#17263beF,#0b1425ed);border:1px solid #d7b87977;box-shadow:0 10px 35px #02071288,inset 0 1px #ffffff12}
+#brand{color:#f6d89b;text-shadow:0 2px 8px #000;font-size:12px}
+#status{line-height:1.65;color:#f4e8d1}
+#help{color:#f4e8d1;border-color:#e0c38b66}
+#quest{color:#f4e8d1;border-color:#d9b47788;line-height:1.6}
+.actions button{background:linear-gradient(160deg,#354e68,#17283c);border:1px solid #e4c88e;color:#fff3d8;box-shadow:0 5px 14px #0008;font-size:10px}
+.actions button:active,#battle button:active{transform:translateY(2px);filter:brightness(1.2)}
+#stick{background:radial-gradient(circle,#dce8ff30,#17283c99);border-color:#e5d1a077;box-shadow:0 4px 18px #0007}
+#nub{background:linear-gradient(145deg,#fff4d4,#b8c9df);box-shadow:0 2px 9px #0009}
+#dialog{border-color:#e2bd7b;line-height:1.55}
+#dialog b{color:#f4d69b;font-size:16px}
+#dialog p{color:#e5eaf0}
+#creator{background:radial-gradient(ellipse at 50% 20%,#44546b 0%,#1a2739 45%,#080e19 100%);backdrop-filter:blur(8px)}
+#creator .card{border-color:#d8b77b;box-shadow:0 20px 70px #000b;padding:22px}
+#creator h1{color:#f5d99f;letter-spacing:.02em}
+#creator button{background:linear-gradient(135deg,#f3d28f,#b77b39);box-shadow:0 5px 18px #0008}
+#battle{position:fixed;inset:0;z-index:8;display:none;pointer-events:auto;background:linear-gradient(180deg,#09132122 0%,#0b1429a8 48%,#07101ff5 100%);padding:16px; color:#fff}
+#battleTop{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+#battleTitle{font-weight:900;letter-spacing:.15em;color:#f8d99c;text-shadow:0 2px 8px #000;font-size:14px}
+#battleEnemy{margin-top:8px;font-size:13px;color:#fff1d5}
+#battleBottom{position:absolute;left:14px;right:14px;bottom:16px;border:1px solid #dfbd7c;background:linear-gradient(145deg,#172840f5,#080f1df7);border-radius:16px;padding:13px;box-shadow:0 10px 35px #000b}
+#battleMessage{min-height:42px;font-size:14px;line-height:1.45;color:#f8e8c6;margin-bottom:10px}
+#battleCommands{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+#battleCommands button{min-height:48px;border-radius:10px;border:1px solid #d7b879;background:linear-gradient(145deg,#405873,#1a2a40);color:#fff4db;font-weight:800;font-size:12px}
+#battleCommands button:disabled{opacity:.35}
+#battleParty{display:flex;gap:8px;flex-wrap:wrap}
+.partyCard{background:#101b2cdd;border:1px solid #d4b77e88;border-radius:10px;padding:8px 10px;font-size:11px;min-width:112px}
+.partyCard strong{color:#f7d99e}
+#battleHint{font-size:10px;color:#c4d0df;margin-top:8px}
+#encounter{display:none}
+@media(max-width:600px){#brand{top:8px;left:8px;font-size:10px;padding:7px 9px}#status{top:8px;right:8px;font-size:10px;padding:7px 9px}#quest{top:94px;left:8px;font-size:10px;max-width:175px;padding:8px}#help{top:57px;font-size:10px;padding:7px 9px}#controls{bottom:12px}#battle{padding:10px}#battleBottom{left:9px;right:9px;bottom:10px;padding:10px}#battleCommands{gap:6px}#battleCommands button{min-height:44px;font-size:11px}.partyCard{min-width:95px;padding:6px;font-size:10px}}
 </style>
 </head>
 <body>
 <div id="game"></div>
 <div id="hud">
  <div id="brand" class="panel">THE ASHEN REALM · FIRST LIGHT</div>
- <div id="status" class="panel">UNDERREACH<br><span id="heroName">BARB</span> · ADVENTURER</div>
- <div id="help" class="panel">Explore Underreach · Move with the left pad · Drag to look around</div>
+ <div id="status" class="panel">UNDERREACH<br><span id="heroName">BARB</span> · <span id="classLabel">WARRIOR</span><br>Lv <span id="level">1</span> · XP <span id="xp">0/30</span><br>HP <span id="hp">100/100</span> · MP <span id="mp">40/40</span></div>
+ <div id="help" class="panel">FIRST LIGHT · Find the Guildkeeper · Approach a rat to encounter</div>
+ <div id="quest" class="panel">QUEST: A SMALL BEGINNING<br><span id="questText">Speak to the Guildkeeper.</span></div>
  <div id="dialog" class="panel"><b id="speaker">Guildkeeper</b><p id="words">Welcome to Underreach, traveller.</p><button id="closeDialog">Close</button></div>
- <div id="controls"><div id="stick"><div id="nub"></div></div><div class="actions"><button id="talk">TALK</button><button id="jump">JUMP</button></div></div>
+ <div id="controls"><div id="stick"><div id="nub"></div></div><div class="actions"><button id="talk">TALK</button><button id="encounter">ENCOUNTER</button></div></div>
 </div>
 <div id="creator"><div class="card panel">
 <h1>Create your adventurer</h1><p>Your journey begins in the slums of Underreach, Eryndor.</p>
@@ -49,22 +84,59 @@
 <label>Starting outfit</label><select id="outfit"><option value="#526b78">Wanderer's clothes</option><option value="#7a393b">Red-trimmed tunic</option><option value="#34394e">Shadow leathers</option><option value="#8b7544">Apprentice robes</option></select>
 <button id="begin">Begin your journey</button>
 </div></div>
+<div id="battle">
+ <div id="battleTop">
+  <div><div id="battleTitle">⚔  ENCOUNTER</div><div id="battleEnemy">ASH RAT · THREAT: LOW</div></div>
+  <div id="battleParty"><div class="partyCard"><strong id="partyName">BARB</strong><br>HP <span id="partyHp">100/100</span><br>MP <span id="partyMp">40/40</span></div></div>
+ </div>
+ <div id="battleBottom">
+  <div id="battleMessage">An Ash Rat blocks your path!</div>
+  <div id="battleCommands">
+   <button id="cmdFight">⚔ FIGHT</button><button id="cmdMagic">✧ MAGIC</button><button id="cmdDefend">🛡 DEFEND</button>
+   <button id="cmdItem">✚ ITEM</button><button id="cmdRun">↗ RUN</button><button id="cmdBack" style="display:none">BACK</button>
+  </div>
+  <div id="battleHint">Choose a command. Turns resolve one at a time, just like a classic JRPG.</div>
+ </div>
+</div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 const host=document.querySelector('#game');
-const scene=new THREE.Scene();scene.background=new THREE.Color(0x9bb5c8);scene.fog=new THREE.Fog(0x9bb5c8,24,75);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x8299b2);scene.fog=new THREE.Fog(0x8299b2,30,92);
 const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,150);
-const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;host.appendChild(renderer.domElement);
-scene.add(new THREE.HemisphereLight(0xdceaff,0x51453b,2));
-const sun=new THREE.DirectionalLight(0xffe0ad,2.2);sun.position.set(-12,22,10);sun.castShadow=true;scene.add(sun);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;host.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xdceaff,0x51453b,2.25));
+const sun=new THREE.DirectionalLight(0xffd6a0,2.8);sun.position.set(-12,22,10);sun.castShadow=true;scene.add(sun);
 const mat=(c)=>new THREE.MeshStandardMaterial({color:c,roughness:.88});
-const ground=new THREE.Mesh(new THREE.PlaneGeometry(120,120),mat(0x657b58));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(120,120),mat(0x667b60));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
 function box(x,y,z,sx,sy,sz,color){let m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),mat(color));m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;scene.add(m);return m}
-function tree(x,z){let t=new THREE.Mesh(new THREE.CylinderGeometry(.18,.25,1.5,7),mat(0x624632));t.position.set(x,.75,z);scene.add(t);let l=new THREE.Mesh(new THREE.IcosahedronGeometry(1.1,1),mat(0x47664d));l.position.set(x,2,z);l.castShadow=true;scene.add(l)}
+function tree(x,z){let t=new THREE.Mesh(new THREE.CylinderGeometry(.18,.25,1.5,8),mat(0x624632));t.position.set(x,.75,z);t.castShadow=true;scene.add(t);let l=new THREE.Mesh(new THREE.IcosahedronGeometry(1.1,1),mat(0x47664d));l.position.set(x,2,z);l.castShadow=true;scene.add(l);let l2=new THREE.Mesh(new THREE.IcosahedronGeometry(.7,1),mat(0x58794f));l2.position.set(x+.45,2.35,z+.12);scene.add(l2)}
 // village lane and buildings
 box(0,.04,0,9,.08,48,0x927e62);
 for(let i=0;i<8;i++){let z=-20+i*6;box(-7,2,z,7,4,5,i%2?0x806a60:0x9b8069);box(-7,4.5,z,7.5,1,5,0x514c4a);box(7,2,z,7,4,5,i%2?0x786b62:0x9a775e);box(7,4.5,z,7.5,1,5,0x514744);box(-7,1.5,z+2.55,1.2,2.8,.12,0x493b34);box(7,1.5,z+2.55,1.2,2.8,.12,0x493b34)}
-for(let i=0;i<24;i++)tree((i%2?1:-1)*(12+Math.random()*10),-25+Math.random()*55);
+for(let i=0;i<34;i++)tree((i%2?1:-1)*(12+Math.random()*10),-32+Math.random()*68);
+// Warm windows, timber braces, hanging lanterns and worn paving stones.
+for(let z=-22;z<20;z+=6){
+ for(const side of [-1,1]){
+  const wx=side*7;
+  for(const wy of [1.8,2.8]){
+   const win=box(wx-side*1.2,wy,z-1.2,.12,.62,.72,0xe6b86c);
+   win.material.emissive=new THREE.Color(0x9a5d24);win.material.emissiveIntensity=.55;
+  }
+  box(wx-side*.3,2.1,z+1.5,.12,3.5,.12,0x49382f);
+ }
+}
+for(let z=-23;z<12;z+=4){
+ const post=box(-4.7,1.7,z,.16,3.4,.16,0x49372b);
+ const lamp= new THREE.Mesh(new THREE.SphereGeometry(.22,10,8),new THREE.MeshStandardMaterial({color:0xffd68a,emissive:0xff9b3d,emissiveIntensity:1.6}));
+ lamp.position.set(-4.7,3.25,z);scene.add(lamp);
+ const glow=new THREE.PointLight(0xffa94d,.8,7);glow.position.copy(lamp.position);scene.add(glow);
+}
+for(let i=0;i<85;i++){
+ const stone=new THREE.Mesh(new THREE.BoxGeometry(.55+Math.random()*.45,.035,.35+Math.random()*.3),mat(i%3?0x9e8c76:0x756b60));
+ stone.position.set((Math.random()-.5)*8,.1,-24+Math.random()*47);stone.rotation.y=Math.random()*.5;scene.add(stone);
+}
+box(-10,1,-25,1,2,1,0x49382f);box(-10,2.15,-25,2.2,.25,1.8,0x9c6840);
+
 box(0,1.5,-25,18,3,2,0x6c5c50);box(0,3.3,-25,19,.6,2.5,0x413e43);
 // player
 const player=new THREE.Group();scene.add(player);
@@ -72,31 +144,194 @@ let skin=mat(0xd6a078),hairMat=mat(0x38251f),cloth=mat(0x526b78);
 const body=new THREE.Mesh(new THREE.CapsuleGeometry(.38,.85,4,8),cloth);body.position.y=1.05;body.castShadow=true;player.add(body);
 const head=new THREE.Mesh(new THREE.SphereGeometry(.3,12,10),skin);head.position.y=1.85;head.castShadow=true;player.add(head);
 const hair=new THREE.Mesh(new THREE.SphereGeometry(.32,12,8,0,Math.PI*2,0,Math.PI/2),hairMat);hair.position.y=2.02;player.add(hair);
-const legs=[];for(let x of [-.17,.17]){let leg=new THREE.Mesh(new THREE.CapsuleGeometry(.13,.48,3,6),mat(0x343d4b));leg.position.set(x,.35,0);player.add(leg);legs.push(leg)}
+const legs=[];for(let x of [-.17,.17]){let leg=new THREE.Mesh(new THREE.CapsuleGeometry(.13,.48,3,8),mat(0x343d4b));leg.position.set(x,.35,0);leg.castShadow=true;player.add(leg);legs.push(leg)}
+const faceEye=mat(0x251c1b), bootMat=mat(0x302b31), beltMat=mat(0xb58a4b);
+for(const x of [-.105,.105]){const eye=new THREE.Mesh(new THREE.SphereGeometry(.035,8,8),faceEye);eye.position.set(x,1.88,-.265);player.add(eye)}
+const belt=new THREE.Mesh(new THREE.TorusGeometry(.29,.055,6,12),beltMat);belt.position.y=.82;belt.rotation.x=Math.PI/2;player.add(belt);
+for(const x of [-.17,.17]){const boot=new THREE.Mesh(new THREE.BoxGeometry(.27,.18,.38),bootMat);boot.position.set(x,.12,-.08);player.add(boot)}
+for(const x of [-.34,.34]){const shoulder=new THREE.Mesh(new THREE.SphereGeometry(.2,10,8),mat(0xb58a4b));shoulder.position.set(x,1.48,0);player.add(shoulder)}
+const fringe=new THREE.Mesh(new THREE.SphereGeometry(.19,10,8),hairMat);fringe.scale.set(1,.45,.7);fringe.position.set(0,1.98,-.2);player.add(fringe);
+
 player.position.set(0,0,8);
 function npc(x,z,name,color){let g=new THREE.Group();g.position.set(x,0,z);scene.add(g);let b=new THREE.Mesh(new THREE.CapsuleGeometry(.36,.8,4,8),mat(color));b.position.y=1;g.add(b);let h=new THREE.Mesh(new THREE.SphereGeometry(.29,12,8),mat(0xc38f6b));h.position.y=1.8;g.add(h);g.userData.name=name;return g}
 const keeper=npc(0,-17,'Guildkeeper',0x9b7543);
 const sign=box(2,1.3,-16,.12,2,.12,0x4b382b);box(2,2.3,-16,2,.8,.18,0xc3a36a);
 const npcs=[keeper];
-let yaw=0,pitch=.22,move={x:0,y:0},drag=null,started=false;
-function updateCamera(){camera.position.set(player.position.x+Math.sin(yaw)*7,player.position.y+4+pitch*4,player.position.z+Math.cos(yaw)*7);camera.lookAt(player.position.x,1.25,player.position.z)}
+let cameraYaw=0,move={x:0,y:0},drag=null,started=false;
+function updateCamera(dt=1){camera.position.set(player.position.x+Math.sin(cameraYaw)*7,player.position.y+4,player.position.z+Math.cos(cameraYaw)*7);camera.lookAt(player.position.x,1.25,player.position.z)}
 updateCamera();
+document.querySelector('#encounter').style.display='none';
 const stick=document.querySelector('#stick'),nub=document.querySelector('#nub');
 stick.addEventListener('pointerdown',e=>{stick.setPointerCapture(e.pointerId);move={x:0,y:0};drag='stick';setStick(e)});
 stick.addEventListener('pointermove',e=>{if(drag==='stick')setStick(e)});
 function setStick(e){let r=stick.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),len=Math.hypot(dx,dy),s=Math.min(1,48/(len||1));move={x:dx/48*s,y:dy/48*s};nub.style.transform=`translate(${move.x*35}px,${move.y*35}px)`}
 function release(){if(drag==='stick'){move={x:0,y:0};nub.style.transform='';}drag=null}
 stick.addEventListener('pointerup',release);stick.addEventListener('pointercancel',release);
-renderer.domElement.addEventListener('pointerdown',e=>{if(e.clientY<innerHeight-145){drag='look';renderer.domElement.setPointerCapture(e.pointerId);}});
-renderer.domElement.addEventListener('pointermove',e=>{if(drag==='look'){yaw-=(e.movementX||0)*.006;pitch=Math.max(-.15,Math.min(.65,pitch+(e.movementY||0)*.002));}});
-renderer.domElement.addEventListener('pointerup',()=>{if(drag==='look')drag=null});
-document.querySelector('#jump').onclick=()=>{player.position.y=.8;setTimeout(()=>player.position.y=0,450)};
 function say(name,words){document.querySelector('#speaker').textContent=name;document.querySelector('#words').textContent=words;document.querySelector('#dialog').style.display='block'}
 document.querySelector('#closeDialog').onclick=()=>document.querySelector('#dialog').style.display='none';
 document.querySelector('#talk').onclick=()=>{let d=player.position.distanceTo(keeper.position);if(d<5)say('Guildkeeper','Welcome to Underreach, '+(document.querySelector('#heroName').textContent||'traveller')+'. The Adventurers Guild is short on coin, but never short on trouble. Prove yourself, and Eryndor may yet remember your name.');else say('Underreach','The streets are quiet. Find the Guildkeeper near the far end of the lane.')};
-document.querySelector('#begin').onclick=()=>{document.querySelector('#heroName').textContent=document.querySelector('#name').value.toUpperCase();skin.color.set(document.querySelector('#skin').value);hairMat.color.set(document.querySelector('#hairColor').value);cloth.color.set(document.querySelector('#outfit').value);document.querySelector('#creator').style.display='none';started=true};
+document.querySelector('#begin').onclick=()=>{document.querySelector('#heroName').textContent=document.querySelector('#name').value.toUpperCase();document.querySelector('#classLabel').textContent=document.querySelector('#class').value.toUpperCase();skin.color.set(document.querySelector('#skin').value);hairMat.color.set(document.querySelector('#hairColor').value);cloth.color.set(document.querySelector('#outfit').value);document.querySelector('#creator').style.display='none';started=true};
+
+// --- First Light RPG systems ---
+const hero = {level:1,xp:0,xpNext:30,hp:100,maxHp:100,mp:40,maxMp:40,attack:12,defence:2,className:'Warrior',gold:0};
+let questStage=0, ratsDefeated=0, enemies=[], effects=[], lastAction=0;
+const questText=document.querySelector('#questText');
+function refreshHUD(){
+ document.querySelector('#level').textContent=hero.level;
+ document.querySelector('#xp').textContent=hero.xp+'/'+hero.xpNext;
+ document.querySelector('#hp').textContent=Math.max(0,Math.ceil(hero.hp))+'/'+hero.maxHp;
+ document.querySelector('#mp').textContent=Math.ceil(hero.mp)+'/'+hero.maxMp;
+}
+function setQuest(t){questText.textContent=t}
+function gainXP(n){
+ hero.xp+=n;
+ while(hero.xp>=hero.xpNext){hero.xp-=hero.xpNext;hero.level++;hero.xpNext=Math.floor(hero.xpNext*1.45);hero.maxHp+=12;hero.maxMp+=6;hero.attack+=3;hero.hp=hero.maxHp;hero.mp=hero.maxMp;say('Level up!','You reached level '+hero.level+'. Your strength and magical reserves have grown.');}
+ refreshHUD();
+}
+function makeRat(x,z){
+ const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
+ const fur=mat(0x65515a), eye=mat(0xff654f);
+ const torso=new THREE.Mesh(new THREE.SphereGeometry(.48,12,9),fur);torso.scale.set(1,.7,1.25);torso.position.y=.48;g.add(torso);
+ const head=new THREE.Mesh(new THREE.SphereGeometry(.28,10,8),fur);head.position.set(0,.62,-.43);g.add(head);
+ for(const s of [-1,1]){
+  const e=new THREE.Mesh(new THREE.SphereGeometry(.065,10,8),eye);e.position.set(s*.16,.69,-.64);g.add(e);
+  const ear=new THREE.Mesh(new THREE.ConeGeometry(.12,.28,7),fur);ear.position.set(s*.19,.91,-.36);ear.rotation.z=s*-.22;g.add(ear);
+  const whisk=new THREE.Mesh(new THREE.CylinderGeometry(.008,.008,.38,5),mat(0xc7b8a7));whisk.position.set(s*.25,.52,-.68);whisk.rotation.z=s*.45;g.add(whisk);
+ }
+ const backSpines=new THREE.Mesh(new THREE.ConeGeometry(.22,.42,6),mat(0x40343e));backSpines.position.set(0,.9,.05);backSpines.rotation.x=.4;g.add(backSpines);
+ const tail=new THREE.Mesh(new THREE.CylinderGeometry(.035,.07,.8,6),mat(0x9a7774));tail.rotation.x=Math.PI/2;tail.position.set(0,.25,.62);g.add(tail);
+ g.userData={hp:34,maxHp:34,alive:true,hit:0};enemies.push(g);return g;
+}
+makeRat(-3,-5);makeRat(3,-9);makeRat(-2,-14);makeRat(4,-20);
+function burst(pos,color=0xffa34d){
+ const m=new THREE.Mesh(new THREE.SphereGeometry(.32,10,8),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.85}));
+ m.position.copy(pos);scene.add(m);effects.push({mesh:m,life:.35});
+}
+
+let activeEnemy=null, inBattle=false, defending=false, battleBusy=false;
+const battle=document.querySelector('#battle');
+function nearestEnemy(range=3.4){
+ let best=null,dist=range;
+ for(const e of enemies){if(!e.userData.alive)continue;const d=player.position.distanceTo(e.position);if(d<dist){best=e;dist=d}}
+ return best;
+}
+function refreshHUD(){
+ document.querySelector('#level').textContent=hero.level;
+ document.querySelector('#xp').textContent=hero.xp+'/'+hero.xpNext;
+ document.querySelector('#hp').textContent=Math.max(0,Math.ceil(hero.hp))+'/'+hero.maxHp;
+ document.querySelector('#mp').textContent=Math.ceil(hero.mp)+'/'+hero.maxMp;
+ document.querySelector('#partyHp').textContent=Math.max(0,Math.ceil(hero.hp))+'/'+hero.maxHp;
+ document.querySelector('#partyMp').textContent=Math.ceil(hero.mp)+'/'+hero.maxMp;
+}
+function setQuest(t){questText.textContent=t}
+function gainXP(n){
+ hero.xp+=n;
+ while(hero.xp>=hero.xpNext){hero.xp-=hero.xpNext;hero.level++;hero.xpNext=Math.floor(hero.xpNext*1.45);hero.maxHp+=12;hero.maxMp+=6;hero.attack+=3;hero.hp=hero.maxHp;hero.mp=hero.maxMp;say('LEVEL UP!','Level '+hero.level+' reached. Your vitality and magical reserves have grown.');}
+ refreshHUD();
+}
+function battleMessage(t){document.querySelector('#battleMessage').textContent=t}
+function battleButtons(enabled=true){
+ for(const id of ['cmdFight','cmdMagic','cmdDefend','cmdItem','cmdRun'])document.querySelector('#'+id).disabled=!enabled;
+}
+function startEncounter(e){
+ if(!started||inBattle||!e||!e.userData.alive)return;
+ activeEnemy=e;inBattle=true;defending=false;battle.style.display='block';
+ document.querySelector('#battleEnemy').textContent='ASH RAT  ·  HP '+Math.max(0,e.userData.hp)+'/'+e.userData.maxHp;
+ document.querySelector('#partyName').textContent=document.querySelector('#heroName').textContent;
+ battleMessage('A feral Ash Rat leaps from the dust! Choose your action.');
+ document.querySelector('#battleHint').textContent='Your turn — select a command.';
+ refreshHUD();battleButtons(true);
+}
+function updateBattleEnemy(){
+ if(!activeEnemy)return;
+ document.querySelector('#battleEnemy').textContent='ASH RAT  ·  HP '+Math.max(0,activeEnemy.userData.hp)+'/'+activeEnemy.userData.maxHp;
+}
+function enemyTurn(){
+ if(!inBattle||!activeEnemy)return;
+ battleButtons(false);
+ setTimeout(()=>{
+  if(!inBattle||!activeEnemy)return;
+  const raw=7+Math.floor(Math.random()*6);
+  const dmg=Math.max(1,raw-hero.defence-(defending?9:0));
+  hero.hp=Math.max(0,hero.hp-dmg);defending=false;refreshHUD();
+  battleMessage('The Ash Rat lunges! '+dmg+' damage.');
+  if(hero.hp<=0){battleMessage('You have fallen. The Guildkeeper drags you to safety. You awaken with 1 HP.');setTimeout(()=>{hero.hp=1;refreshHUD();finishBattle(false)},1300);return}
+  document.querySelector('#battleHint').textContent='Your turn — choose your next command.';
+  battleButtons(true);
+ },650);
+}
+function finishBattle(victory){
+ const defeated=activeEnemy;
+ if(victory&&defeated){
+  defeated.userData.alive=false;scene.remove(defeated);ratsDefeated++;hero.gold+=6;gainXP(18);
+  burst(player.position.clone().add(new THREE.Vector3(0,1.1,0)),0xf5cf79);
+  if(questStage>=1){if(ratsDefeated>=3){questStage=2;setQuest('Return to the Guildkeeper.');say('Quest updated','Three Ash Rats defeated. Return to the Guildkeeper for your reward.')}else setQuest('Ash Rats defeated: '+ratsDefeated+'/3')}
+  battleMessage('Victory! +18 XP  ·  +6 gold');
+ }else if(!victory)battleMessage('You escaped the encounter.');
+ activeEnemy=null;inBattle=false;battleButtons(false);
+ setTimeout(()=>{battle.style.display='none';refreshHUD();},victory?1050:450);
+}
+function playerAction(kind){
+ if(!inBattle||battleBusy||!activeEnemy)return;
+ battleBusy=true;battleButtons(false);
+ const e=activeEnemy;
+ if(kind==='fight'){
+  const dmg=hero.attack+Math.floor(Math.random()*8)+5;e.userData.hp-=dmg;
+  burst(e.position.clone().add(new THREE.Vector3(0,.6,0)),0xffb45d);
+  battleMessage('You strike the Ash Rat for '+dmg+' damage.');
+ }else if(kind==='magic'){
+  if(hero.mp<12){battleMessage('Not enough MP. Choose another command.');battleBusy=false;battleButtons(true);return}
+  hero.mp-=12;const dmg=29+hero.level*6+Math.floor(Math.random()*8);e.userData.hp-=dmg;
+  burst(e.position.clone().add(new THREE.Vector3(0,.8,0)),0xff8c37);refreshHUD();
+  battleMessage('EMBER BOLT! A blazing spell deals '+dmg+' damage.');
+ }else if(kind==='defend'){
+  defending=true;battleMessage('You take a guarded stance. Incoming damage will be reduced.');
+ }else if(kind==='item'){
+  if(hero.hp>=hero.maxHp){battleMessage('Your HP is already full.');battleBusy=false;battleButtons(true);return}
+  hero.hp=Math.min(hero.maxHp,hero.hp+35);refreshHUD();battleMessage('You use a Potion and restore 35 HP.');
+ }else if(kind==='run'){
+  if(Math.random()<.72){battleMessage('You retreat safely from the encounter.');battleBusy=false;setTimeout(()=>finishBattle(false),550);return}
+  battleMessage('You cannot escape! The Ash Rat blocks your path.');
+ }
+ updateBattleEnemy();
+ if(e.userData.hp<=0){battleBusy=false;finishBattle(true);return}
+ if(kind==='run'){battleBusy=false;enemyTurn();return}
+ setTimeout(()=>{battleBusy=false;enemyTurn()},450);
+}
+document.querySelector('#cmdFight').onclick=()=>playerAction('fight');
+document.querySelector('#cmdMagic').onclick=()=>playerAction('magic');
+document.querySelector('#cmdDefend').onclick=()=>playerAction('defend');
+document.querySelector('#cmdItem').onclick=()=>playerAction('item');
+document.querySelector('#cmdRun').onclick=()=>playerAction('run');
+document.querySelector('#encounter').onclick=()=>startEncounter(nearestEnemy(4.2));
+document.querySelector('#talk').onclick=()=>{
+ if(inBattle)return;
+ const d=player.position.distanceTo(keeper.position);
+ if(d>=5){say('Underreach','The Guildkeeper is near the far end of the lane. Follow the lanterns north.');return}
+ if(questStage===0){questStage=1;setQuest('Defeat 3 Ash Rats: '+ratsDefeated+'/3');say('Guildkeeper','The lower lane is crawling with Ash Rats. Walk up to one and tap ENCOUNTER. The guild rewards courage — and preparation.');}
+ else if(questStage===1)say('Guildkeeper','The Ash Rats are still out there. Approach one and begin an encounter. Defeat three, then return to me.');
+ else if(questStage===2){questStage=3;hero.gold+=25;gainXP(25);setQuest('First contract complete. Explore Underreach.');say('Guildkeeper','You did well. Take these 25 gold coins and your first guild marks. This is only the beginning.');}
+ else say('Guildkeeper','Keep growing stronger. The road beyond Underreach will test you.');
+};
+function updateRats(dt){
+ for(const e of enemies){if(!e.userData.alive)continue;
+  // Enemies stay visible in the world; they only engage when the player chooses to approach.
+  e.rotation.y+=Math.sin(performance.now()*.001+e.position.x)*dt*.12;
+ }
+ for(let i=effects.length-1;i>=0;i--){let fx=effects[i];fx.life-=dt;fx.mesh.scale.multiplyScalar(1+dt*3);fx.mesh.material.opacity=Math.max(0,fx.life*2.5);if(fx.life<=0){scene.remove(fx.mesh);effects.splice(i,1)}}
+}
+
+
 const clock=new THREE.Clock();
-function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.04);if(started){let forward=-move.y,side=move.x;let dx=(Math.sin(yaw)*forward+Math.cos(yaw)*side),dz=(Math.cos(yaw)*forward-Math.sin(yaw)*side);let l=Math.hypot(dx,dz);if(l>.01){player.position.x+=dx/l*dt*4;player.position.z+=dz/l*dt*4;player.rotation.y=Math.atan2(dx,dz);legs.forEach((leg,i)=>leg.position.y=.35+Math.sin(performance.now()*.012+i*Math.PI)*.07)}updateCamera()}renderer.render(scene,camera)}
+function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.04);if(started){
+ if(!inBattle){
+  let forward=-move.y,side=move.x,dx=side,dz=-forward,l=Math.hypot(dx,dz);
+  if(l>.01){let dirX=dx/l,dirZ=dz/l;player.position.x=THREE.MathUtils.clamp(player.position.x+dirX*dt*4,-10,10);player.position.z=THREE.MathUtils.clamp(player.position.z+dirZ*dt*4,-29,20);player.rotation.y=Math.atan2(dirX,dirZ);let desiredYaw=Math.atan2(dirX,dirZ);let delta=Math.atan2(Math.sin(desiredYaw-cameraYaw),Math.cos(desiredYaw-cameraYaw));cameraYaw+=delta*Math.min(1,dt*2.8);legs.forEach((leg,i)=>leg.position.y=.35+Math.sin(performance.now()*.012+i*Math.PI)*.07)}
+  updateCamera(dt);updateRats(dt);
+  const close=nearestEnemy(4.2);const encounterBtn=document.querySelector('#encounter');
+  encounterBtn.style.display=close?'block':'none';encounterBtn.textContent=close?'ENCOUNTER':'';
+ }else{document.querySelector('#encounter').style.display='none'}
+ }renderer.render(scene,camera)}
 animate();
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 </script></body></html>
