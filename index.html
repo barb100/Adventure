@@ -1,0 +1,647 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>The Ashen Realm — First Light: A Cinematic JRPG</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101522;color:#fff;font-family:system-ui,-apple-system,sans-serif}
+#game{position:fixed;inset:0}canvas{display:block}
+#hud{position:fixed;inset:0;pointer-events:none}
+.panel{background:#101827dd;border:1px solid #91a8c566;border-radius:14px;padding:10px 13px;backdrop-filter:blur(8px);box-shadow:0 5px 22px #0006}
+#brand{position:absolute;top:12px;left:12px;font-weight:800;letter-spacing:.08em;font-size:13px}
+#status{position:absolute;top:12px;right:12px;font-size:12px;text-align:right}
+#help{position:absolute;left:50%;top:12px;transform:translateX(-50%);font-size:12px;text-align:center;max-width:45vw}
+#dialog{position:absolute;bottom:110px;left:50%;transform:translateX(-50%);width:min(560px,90vw);display:none;pointer-events:auto}
+#dialog button,#creator button{background:#d6a85b;color:#20170b;border:0;border-radius:10px;padding:9px 14px;font-weight:700}
+#quest{position:absolute;top:112px;left:12px;font-size:12px;max-width:230px}#quest span{color:#f2d49a}#controls{position:absolute;bottom:20px;left:20px;right:20px;display:flex;justify-content:space-between;align-items:end;pointer-events:auto}
+#stick{width:126px;height:126px;border-radius:50%;background:#dce8ff22;border:2px solid #dce8ff66;position:relative;touch-action:none}
+#nub{position:absolute;width:48px;height:48px;border-radius:50%;background:#dce8ff99;left:37px;top:37px}
+.actions{display:flex;gap:10px;align-items:end}
+.actions button{width:62px;height:62px;border-radius:50%;border:1px solid #fff8;background:#17263dcc;color:white;font-weight:700}
+#creator{position:fixed;inset:0;background:linear-gradient(#111827ee,#182337f2);display:flex;align-items:center;justify-content:center;padding:18px;z-index:5}
+#creator .card{width:min(520px,100%);max-height:92vh;overflow:auto}
+#creator h1{margin:0 0 5px;font-size:26px}#creator p{color:#c4d0df;margin:0 0 15px}
+#creator label{display:block;font-size:13px;color:#d5dfeb;margin:10px 0 4px}
+#creator input,#creator select{width:100%;padding:10px;border-radius:9px;border:1px solid #60728a;background:#202d40;color:white}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#creator button{margin-top:16px;width:100%;font-size:16px}
+@media(max-width:600px){#help{top:66px;max-width:80vw}#status{top:12px}#quest{top:112px}#controls{bottom:15px;left:10px;right:10px}#stick{width:100px;height:100px;flex-shrink:0}#nub{left:25px;top:25px}.actions{gap:4px}.actions button{width:48px;height:48px;font-size:9px}}
+
+/* CINEMATIC JRPG INTERFACE PASS */
+@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap');
+html,body{font-family:Inter,system-ui,sans-serif}
+#hud:before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 48%,rgba(5,8,16,.34) 100%),linear-gradient(180deg,rgba(5,10,20,.18),transparent 28%,transparent 72%,rgba(5,9,16,.24)}
+.panel{border:1px solid rgba(231,198,139,.72);border-radius:5px;background:linear-gradient(135deg,rgba(17,28,45,.91),rgba(8,15,27,.86));box-shadow:0 8px 28px rgba(0,0,0,.42),inset 0 1px rgba(255,244,220,.12);backdrop-filter:blur(12px)}
+#brand{font-family:Cinzel,Georgia,serif;letter-spacing:.16em;font-size:11px;color:#ffe0a6;padding:11px 14px}
+#status{font-size:11px;letter-spacing:.035em;color:#f5e9d4}
+#quest{border-left:3px solid #d8ad68;color:#f2e3c9}
+#help{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#e8d6b8}
+#dialog{border-radius:8px;background:linear-gradient(145deg,rgba(21,34,52,.97),rgba(8,14,26,.97));box-shadow:0 18px 55px #000b,inset 0 0 0 1px #fff2}
+#dialog b,#battleTitle,#creator h1{font-family:Cinzel,Georgia,serif;letter-spacing:.06em}
+#dialog button,#creator button{border:1px solid #f8dca3;border-radius:4px;background:linear-gradient(180deg,#f3d49a,#b77a3d);color:#24180f;letter-spacing:.04em}
+.actions button{border-radius:7px;background:linear-gradient(145deg,#314b68,#111d30);box-shadow:0 5px 18px #0009,inset 0 1px #fff3}
+#stick{border-radius:50%;border:1px solid #e7c68b99;background:radial-gradient(circle,rgba(222,203,170,.22),rgba(13,24,40,.58));box-shadow:0 6px 25px #0008,inset 0 0 20px #fff1}
+#creator .card{border-radius:8px;background:linear-gradient(145deg,rgba(27,40,59,.98),rgba(7,13,24,.98))}
+#creator h1{font-size:25px;color:#f5d9a1;text-shadow:0 2px 12px #000}
+#creator input,#creator select{border-radius:4px;background:#101b2b;border-color:#8b7658}
+#battleBottom{border-radius:8px;background:linear-gradient(145deg,rgba(24,39,60,.98),rgba(5,12,23,.98));box-shadow:0 16px 50px #000c,inset 0 0 0 1px #fff1}
+#battleCommands button{border-radius:5px;background:linear-gradient(145deg,#354d68,#101c2e);border-color:#b99a68;letter-spacing:.04em}
+
+/* First Light visual polish */
+body{background:#111a27}
+.panel{background:linear-gradient(145deg,#17263beF,#0b1425ed);border:1px solid #d7b87977;box-shadow:0 10px 35px #02071288,inset 0 1px #ffffff12}
+#brand{color:#f6d89b;text-shadow:0 2px 8px #000;font-size:12px}
+#status{line-height:1.65;color:#f4e8d1}
+#help{color:#f4e8d1;border-color:#e0c38b66}
+#quest{color:#f4e8d1;border-color:#d9b47788;line-height:1.6}
+.actions button{background:linear-gradient(160deg,#354e68,#17283c);border:1px solid #e4c88e;color:#fff3d8;box-shadow:0 5px 14px #0008;font-size:10px}
+.actions button:active,#battle button:active{transform:translateY(2px);filter:brightness(1.2)}
+#stick{background:radial-gradient(circle,#dce8ff30,#17283c99);border-color:#e5d1a077;box-shadow:0 4px 18px #0007}
+#cameraHint{position:absolute;right:18px;bottom:98px;color:#fff1d5;font-size:10px;letter-spacing:.08em;text-shadow:0 2px 5px #000;opacity:.8;pointer-events:none}
+canvas{touch-action:none}
+#nub{background:linear-gradient(145deg,#fff4d4,#b8c9df);box-shadow:0 2px 9px #0009}
+#dialog{border-color:#e2bd7b;line-height:1.55}
+#dialog b{color:#f4d69b;font-size:16px}
+#dialog p{color:#e5eaf0}
+#creator{background:radial-gradient(ellipse at 50% 20%,#44546b 0%,#1a2739 45%,#080e19 100%);backdrop-filter:blur(8px)}
+#creator .card{border-color:#d8b77b;box-shadow:0 20px 70px #000b;padding:22px}
+#creator h1{color:#f5d99f;letter-spacing:.02em}
+#creator button{background:linear-gradient(135deg,#f3d28f,#b77b39);box-shadow:0 5px 18px #0008}
+#battle{position:fixed;inset:0;z-index:8;display:none;pointer-events:auto;background:linear-gradient(180deg,#09132122 0%,#0b1429a8 48%,#07101ff5 100%);padding:16px; color:#fff}
+#battleTop{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+#battleTitle{font-weight:900;letter-spacing:.15em;color:#f8d99c;text-shadow:0 2px 8px #000;font-size:14px}
+#battleEnemy{margin-top:8px;font-size:13px;color:#fff1d5}
+#battleBottom{position:absolute;left:14px;right:14px;bottom:16px;border:1px solid #dfbd7c;background:linear-gradient(145deg,#172840f5,#080f1df7);border-radius:16px;padding:13px;box-shadow:0 10px 35px #000b}
+#battleMessage{min-height:42px;font-size:14px;line-height:1.45;color:#f8e8c6;margin-bottom:10px}
+#battleCommands{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+#battleCommands button{min-height:48px;border-radius:10px;border:1px solid #d7b879;background:linear-gradient(145deg,#405873,#1a2a40);color:#fff4db;font-weight:800;font-size:12px}
+#battleCommands button:disabled{opacity:.35}
+#battleParty{display:flex;gap:8px;flex-wrap:wrap}
+.partyCard{background:#101b2cdd;border:1px solid #d4b77e88;border-radius:10px;padding:8px 10px;font-size:11px;min-width:112px}
+.partyCard strong{color:#f7d99e}
+#battleHint{font-size:10px;color:#c4d0df;margin-top:8px}
+#encounter{display:none}
+@media(max-width:600px){#brand{top:8px;left:8px;font-size:10px;padding:7px 9px}#status{top:8px;right:8px;font-size:10px;padding:7px 9px}#quest{top:94px;left:8px;font-size:10px;max-width:175px;padding:8px}#help{top:57px;font-size:10px;padding:7px 9px}#controls{bottom:12px}#battle{padding:10px}#battleBottom{left:9px;right:9px;bottom:10px;padding:10px}#battleCommands{gap:6px}#battleCommands button{min-height:44px;font-size:11px}.partyCard{min-width:95px;padding:6px;font-size:10px}}
+
+/* STORY CUTSCENES + CINEMATIC BATTLE PRESENTATION */
+#battle{background:radial-gradient(ellipse at 50% 34%,rgba(116,81,58,.28),transparent 45%),linear-gradient(180deg,#101b2a 0%,#182438 42%,#090f1b 100%);overflow:hidden}
+#battle:before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(115deg,transparent 0 42px,#ffffff06 43px 44px),radial-gradient(ellipse at 50% 100%,#d38a4230,transparent 58%);pointer-events:none}
+#battleStage{position:absolute;left:0;right:0;top:17%;height:48%;display:flex;align-items:center;justify-content:space-around;perspective:700px;pointer-events:none}
+#battleStage:after{content:"";position:absolute;left:8%;right:8%;bottom:2%;height:20%;border-radius:50%;background:radial-gradient(ellipse,#d9a65a35,transparent 70%);filter:blur(8px)}
+.fighter{position:relative;width:34%;height:100%;display:flex;align-items:center;justify-content:center;transform-style:preserve-3d}
+.fighter .silhouette{position:relative;width:90px;height:190px;filter:drop-shadow(0 12px 18px #000b)}
+.heroFigure .silhouette{background:linear-gradient(90deg,#17283d,#68839a 48%,#17283d);clip-path:polygon(34% 0,66% 0,74% 13%,88% 19%,100% 56%,82% 61%,75% 38%,78% 72%,94% 100%,57% 100%,50% 73%,42% 100%,7% 100%,25% 70%,24% 38%,16% 60%,0 55%,13% 18%,27% 12%);border-bottom:3px solid #d7b879}
+.heroFigure .silhouette:before{content:"";position:absolute;left:29px;top:-13px;width:34px;height:43px;border-radius:45% 45% 38% 38%;background:linear-gradient(90deg,#bd876a,#f0c39b 55%,#98644e)}
+.heroFigure .silhouette:after{content:"";position:absolute;left:26px;top:-19px;width:42px;height:24px;background:linear-gradient(90deg,#151a26,#51443b);clip-path:polygon(0 70%,12% 8%,38% 34%,56% 0,100% 25%,83% 100%)}
+.enemyFigure .silhouette{width:160px;height:125px;border-radius:48% 52% 43% 45%;background:radial-gradient(ellipse at 50% 25%,#9a6a69,#49333f 55%,#171d2b 100%);box-shadow:inset 0 -14px 24px #080b13;transform:rotate(-7deg)}
+.enemyFigure .silhouette:before{content:"";position:absolute;left:26px;top:-36px;width:35px;height:65px;background:#72515b;clip-path:polygon(50% 0,100% 100%,0 80%);transform:rotate(-14deg)}
+.enemyFigure .silhouette:after{content:"";position:absolute;right:26px;top:-34px;width:35px;height:65px;background:#72515b;clip-path:polygon(50% 0,100% 80%,0 100%);transform:rotate(14deg)}
+#battleStage.boss .enemyFigure .silhouette{width:150px;height:220px;border-radius:48% 48% 12% 12%;background:linear-gradient(90deg,#101b2c,#4d6680 48%,#111c2b);clip-path:polygon(34% 0,66% 0,78% 18%,100% 100%,0 100%,22% 18%);box-shadow:0 0 35px #6bbce777}
+#battleStage.boss .enemyFigure .silhouette:before{left:53px;top:-28px;width:45px;height:58px;border-radius:45%;background:linear-gradient(90deg,#172b40,#9bc7d5,#172b40);box-shadow:0 0 24px #70dfff}
+#battleStage.boss .enemyFigure .silhouette:after{right:47px;top:-48px;width:58px;height:55px;background:#8acfe0;clip-path:polygon(0 100%,18% 0,42% 78%,68% 0,100% 100%);filter:drop-shadow(0 0 10px #71dfff)}
+#battleStage.boss:after{background:radial-gradient(ellipse,#55c9ff66,transparent 70%)}
+.fighterName{position:absolute;bottom:0;font:700 10px Cinzel,serif;letter-spacing:.2em;color:#f6dcae;text-shadow:0 2px 7px #000;white-space:nowrap}
+#battleStage.attack-hero .heroFigure{animation:heroSlash .55s ease-in-out}
+#battleStage.attack-enemy .enemyFigure{animation:enemyLunge .5s ease-in-out}
+#battleStage.cast .heroFigure{animation:heroCast .8s ease-in-out}
+#battleStage.hit .enemyFigure{animation:targetHit .38s ease-in-out}
+#battleStage.hero-hit .heroFigure{animation:targetHit .38s ease-in-out}
+@keyframes heroSlash{0%,100%{transform:translateX(0) rotateY(0)}35%{transform:translateX(75px) rotateY(-28deg) scale(1.08)}65%{transform:translateX(55px) rotateY(18deg)}}
+@keyframes enemyLunge{0%,100%{transform:translateX(0)}40%{transform:translateX(-70px) scale(1.12)}70%{transform:translateX(-40px)}}
+@keyframes heroCast{0%,100%{transform:translateY(0)}40%{transform:translateY(-22px) rotateY(-12deg)}70%{filter:drop-shadow(0 0 25px #63b9ff)}}
+@keyframes targetHit{0%,100%{transform:translateX(0);filter:brightness(1)}25%{transform:translateX(-13px);filter:brightness(2)}60%{transform:translateX(9px);filter:brightness(1.5)}}
+#battleFX{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.fx-flash{position:absolute;inset:0;background:#fff;animation:flash .22s ease-out forwards}
+@keyframes flash{to{opacity:0}}
+#cutscene{position:fixed;inset:0;z-index:12;display:none;align-items:center;justify-content:center;padding:22px;background:radial-gradient(ellipse at center,#28384beF,#050912 78%);color:#fff;overflow:hidden}
+#cutscene:before{content:"";position:absolute;inset:-30%;background:repeating-linear-gradient(112deg,transparent 0 65px,#ffffff08 66px 67px);animation:sceneDrift 12s linear infinite}
+@keyframes sceneDrift{to{transform:translateX(80px)}}
+#cutsceneCard{position:relative;width:min(720px,100%);border:1px solid #d7b879;border-radius:7px;padding:22px 20px 18px;background:linear-gradient(145deg,#15263beF,#080f1df5);box-shadow:0 25px 90px #000d;text-align:center}
+#cutsceneEyebrow{font:700 10px Cinzel,serif;letter-spacing:.32em;color:#e6c58a}
+#cutsceneTitle{font:700 clamp(23px,6vw,42px) Cinzel,Georgia,serif;color:#f8dfad;margin:12px 0;text-shadow:0 4px 18px #000}
+#cutsceneArt{height:150px;display:flex;align-items:center;justify-content:space-evenly;position:relative;margin:8px 0 14px}
+.sceneHero{width:62px;height:130px;background:linear-gradient(90deg,#1b2b42,#8ba0ad,#17253a);clip-path:polygon(34% 0,66% 0,75% 18%,100% 50%,78% 60%,74% 40%,82% 100%,53% 100%,49% 67%,39% 100%,12% 100%,25% 45%,0 58%,16% 18%);filter:drop-shadow(0 0 20px #83a9c455)}
+.sceneEnemy{width:112px;height:72px;border-radius:50%;background:radial-gradient(ellipse at 50% 25%,#a66c69,#46303c 65%,#101521);box-shadow:0 0 30px #c35b4b55;transform:rotate(-8deg)}
+.sceneVS{font:800 22px Cinzel,serif;color:#e9c98c;text-shadow:0 0 16px #d18c4e}
+#cutsceneText{font-size:14px;line-height:1.7;color:#e6eaf0;max-width:560px;margin:0 auto 17px;min-height:48px}
+#cutsceneContinue{border:1px solid #f5d89b;border-radius:4px;padding:12px 24px;background:linear-gradient(#f2d49b,#a96d37);color:#24170d;font-weight:900;letter-spacing:.12em}
+#battleHint{color:#d9c9a9;font-size:10px;letter-spacing:.07em;margin-top:9px}
+#battleMessage{font-family:Cinzel,Georgia,serif;color:#f8e5bf}
+#battleCommands button{font-family:Inter,system-ui,sans-serif;transition:transform .12s,filter .12s}
+#battleCommands button:active{transform:scale(.96)}
+@media(max-width:600px){#battleStage{top:19%;height:39%}.fighter .silhouette{transform:scale(.78)}#cutsceneCard{padding:18px 14px}#cutsceneArt{height:125px}.sceneHero{transform:scale(.82)}.sceneEnemy{transform:scale(.8) rotate(-8deg)}}
+
+
+/* CHAPTER CINEMATICS, PARTY, AND COMBAT FEEDBACK */
+#cutscene{background:radial-gradient(ellipse at 50% 34%,#3d4d61 0%,#18263a 40%,#050913 82%)}
+#cutsceneCard{max-width:760px;min-height:360px;overflow:hidden}
+#cutsceneArt{height:176px}
+#cutsceneArt:before{content:"";position:absolute;left:0;right:0;bottom:12px;height:1px;background:linear-gradient(90deg,transparent,#d9b879aa,transparent)}
+#cutsceneEyebrow{color:#e9c990}
+#cutsceneText{font-size:clamp(14px,2.3vw,17px);max-width:620px}
+#cutsceneContinue{min-width:190px;box-shadow:0 6px 22px #0008;cursor:pointer}
+#battleStage .allyFigure{position:absolute;left:28%;top:5%;width:25%;height:95%;opacity:.95}
+.allyFigure .silhouette{width:68px;height:166px;background:linear-gradient(90deg,#243b45,#8bb3a8 52%,#243b45);clip-path:polygon(35% 0,65% 0,72% 13%,88% 18%,100% 52%,83% 60%,76% 38%,78% 100%,55% 100%,50% 68%,40% 100%,17% 100%,24% 42%,12% 60%,0 52%,15% 18%,28% 12%);filter:drop-shadow(0 0 16px #80d5bd55)}
+.allyFigure .silhouette:before{content:"";position:absolute;left:23px;top:-12px;width:28px;height:38px;border-radius:45%;background:#d6aa8a}
+.allyFigure .silhouette:after{content:"";position:absolute;left:17px;top:-17px;width:40px;height:30px;background:#a8b8bd;clip-path:polygon(0 10%,100% 0,82% 100%,45% 66%,20% 100%)}
+#battleStage.ally-strike .allyFigure{animation:allyStrike .58s ease-in-out}
+@keyframes allyStrike{0%,100%{transform:translateX(0)}35%{transform:translateX(66px) rotateY(-24deg)}70%{transform:translateX(36px)}}
+.limitTrack{display:block;height:4px;border-radius:5px;background:#394354;margin:5px 0 2px;overflow:hidden}
+.limitTrack i{display:block;height:100%;width:0;background:linear-gradient(90deg,#64c5f2,#ffe29b);box-shadow:0 0 9px #7ed6ff}
+#limitLabel{font-size:9px;color:#e9d6ad;letter-spacing:.1em}
+#battleCommands button:disabled{filter:grayscale(.65)}
+#battleCommands button#cmdLimit:not(:disabled){background:linear-gradient(145deg,#8b6438,#49304a);box-shadow:0 0 18px #f0c77a66}
+#chapterToast{position:fixed;z-index:15;left:50%;top:24%;transform:translate(-50%,-10px);opacity:0;pointer-events:none;text-align:center;color:#f6dfb1;font:700 12px Cinzel,Georgia,serif;letter-spacing:.28em;text-shadow:0 3px 18px #000;transition:opacity .6s,transform .6s}
+#chapterToast.show{opacity:1;transform:translate(-50%,0)}
+#soundToggle{position:absolute;right:14px;bottom:95px;pointer-events:auto;border:1px solid #d7b87988;border-radius:5px;padding:8px 10px;background:#111d30cc;color:#f3dfbd;font-size:10px;letter-spacing:.1em}
+@media(max-width:600px){#cutsceneCard{min-height:330px;padding:16px 12px}#cutsceneArt{height:140px}#battleStage .allyFigure{left:23%}.allyFigure .silhouette{transform:scale(.78)}#soundToggle{right:9px;bottom:124px}}
+
+</style>
+</head>
+<body>
+<div id="game"></div>
+<div id="hud">
+ <div id="brand" class="panel">THE ASHEN REALM · FIRST LIGHT</div>
+ <div id="status" class="panel">UNDERREACH<br><span id="heroName">BARB</span> · <span id="classLabel">WARRIOR</span><br>Lv <span id="level">1</span> · XP <span id="xp">0/30</span><br>HP <span id="hp">100/100</span> · MP <span id="mp">40/40</span></div>
+ <div id="help" class="panel">FIRST LIGHT · Left pad: move · Drag right side: look around</div>
+ <div id="quest" class="panel">QUEST: A SMALL BEGINNING<br><span id="questText">Speak to the Guildkeeper.</span></div>
+ <div id="dialog" class="panel"><b id="speaker">Guildkeeper</b><p id="words">Welcome to Underreach, traveller.</p><button id="closeDialog">Close</button></div>
+ <div id="cameraHint">DRAG TO LOOK</div><button id="soundToggle">♪ SOUND ON</button><div id="controls"><div id="stick"><div id="nub"></div></div><div class="actions"><button id="talk">TALK</button><button id="encounter">ENCOUNTER</button></div></div>
+</div>
+<div id="creator"><div class="card panel">
+<h1>Create your adventurer</h1><p>Your journey begins in the slums of Underreach, Eryndor.</p>
+<label>Character name</label><input id="name" value="Barb" maxlength="18">
+<div class="grid">
+<div><label>Class</label><select id="class"><option>Warrior</option><option>Rogue</option><option>Mage</option><option>Cleric</option><option>Ranger</option><option>Paladin</option></select></div>
+<div><label>Skin tone</label><select id="skin"><option value="#d6a078">Warm tan</option><option value="#f0c7a1">Fair</option><option value="#986044">Deep brown</option><option value="#c58b68">Olive</option><option value="#75452f">Dark</option><option value="#e7b89a">Peach</option></select></div>
+<div><label>Hairstyle</label><select id="hair"><option>Short</option><option>Spiky</option><option>Long</option><option>Shaggy</option><option>Shaved</option></select></div>
+<div><label>Hair colour</label><select id="hairColor"><option value="#38251f">Dark brown</option><option value="#171717">Black</option><option value="#d7b45c">Blond</option><option value="#9d4439">Auburn</option><option value="#aeb9c8">Silver</option><option value="#624c91">Violet</option></select></div>
+</div>
+<label>Starting outfit</label><select id="outfit"><option value="#526b78">Wanderer's clothes</option><option value="#7a393b">Red-trimmed tunic</option><option value="#34394e">Shadow leathers</option><option value="#8b7544">Apprentice robes</option></select>
+<button id="begin">Begin your journey</button>
+</div></div>
+<div id="chapterToast">CHAPTER I · THE ASHEN PROMISE</div><div id="cutscene"><div id="cutsceneCard"><div id="cutsceneEyebrow">THE ASHEN REALM · FIRST LIGHT</div><div id="cutsceneTitle">A PRESENCE IN THE DUST</div><div id="cutsceneArt"><div class="sceneHero"></div><div class="sceneVS">VS</div><div class="sceneEnemy"></div></div><div id="cutsceneText">A hostile presence blocks the road...</div><button id="cutsceneContinue">BEGIN BATTLE</button></div></div>
+<div id="battle">
+ <div id="battleStage"><div class="fighter heroFigure"><div class="silhouette"></div><div class="fighterName" id="fighterHeroName">BARB</div></div><div class="fighter allyFigure" id="allyFigure" style="display:none"><div class="silhouette"></div><div class="fighterName">LYRA</div></div><div class="fighter enemyFigure"><div class="silhouette"></div><div class="fighterName">ASH RAT</div></div></div><div id="battleFX"></div>
+ <div id="battleTop">
+  <div><div id="battleTitle">⚔  ENCOUNTER</div><div id="battleEnemy">ASH RAT · THREAT: LOW</div></div>
+  <div id="battleParty"><div class="partyCard"><strong id="partyName">BARB</strong><br>HP <span id="partyHp">100/100</span><br>MP <span id="partyMp">40/40</span><br><span class="limitTrack"><i id="limitFill"></i></span><small id="limitLabel">LIMIT 0%</small></div><div class="partyCard" id="allyCard" style="display:none"><strong>LYRA · SCOUT</strong><br>HP <span id="allyHp">72/72</span><br>MP <span id="allyMp">30/30</span></div></div>
+ </div>
+ <div id="battleBottom">
+  <div id="battleMessage">An Ash Rat blocks your path!</div>
+  <div id="battleCommands">
+   <button id="cmdFight">⚔ FIGHT</button><button id="cmdMagic">✧ MAGIC</button><button id="cmdDefend">🛡 DEFEND</button>
+   <button id="cmdSkill">✦ POWER STRIKE</button><button id="cmdItem">✚ POTION</button><button id="cmdRun">↗ RUN</button><button id="cmdLimit" disabled>✧ LIMIT BREAK</button><button id="cmdCombo" disabled>⚔ TEAM ART</button><button id="cmdInspect">◎ ANALYSE</button>
+  </div>
+  <div id="battleHint">Choose a command. Turns resolve one at a time, just like a classic JRPG.</div>
+ </div>
+</div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+const host=document.querySelector('#game');
+const scene=new THREE.Scene();scene.fog=new THREE.Fog(0x4c5869,30,92);
+const camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,180);
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance',stencil:false});
+const mobileQuality=matchMedia('(max-width: 700px)').matches;
+renderer.setPixelRatio(Math.min(devicePixelRatio,mobileQuality?2:2.5));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.34;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.setClearColor(0x536176);host.appendChild(renderer.domElement);
+// Cinematic dusk sky: deep blue overhead, warm amber light at the horizon.
+const sky=new THREE.Mesh(new THREE.SphereGeometry(150,32,20),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,vertexShader:'varying vec3 vPos; void main(){vPos=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',fragmentShader:'varying vec3 vPos; void main(){float h=normalize(vPos).y;vec3 low=vec3(0.78,0.48,0.29);vec3 mid=vec3(0.30,0.36,0.48);vec3 high=vec3(0.055,0.09,0.17);vec3 c=mix(low,mid,smoothstep(-0.18,0.28,h));c=mix(c,high,smoothstep(0.22,0.88,h));gl_FragColor=vec4(c,1.0);}'}));scene.add(sky);
+scene.add(new THREE.HemisphereLight(0xc8d9f4,0x40302a,1.85));
+const fillLight=new THREE.DirectionalLight(0x91b8ed,.95);fillLight.position.set(14,12,-18);scene.add(fillLight);
+const sun=new THREE.DirectionalLight(0xffbd78,3.7);sun.position.set(-12,22,10);sun.castShadow=true;sun.shadow.mapSize.set(mobileQuality?1536:2048,mobileQuality?1536:2048);sun.shadow.camera.left=-28;sun.shadow.camera.right=28;sun.shadow.camera.top=34;sun.shadow.camera.bottom=-34;sun.shadow.bias=-.00018;sun.shadow.normalBias=.025;sun.shadow.radius=3;scene.add(sun);
+const rimLight=new THREE.DirectionalLight(0x9ebeff,1.15);rimLight.position.set(4,8,18);scene.add(rimLight);
+// Fine surface grain is shared across props and architecture to break up the flat toy-like finish.
+const grainCanvas=document.createElement('canvas');grainCanvas.width=grainCanvas.height=256;const gx=grainCanvas.getContext('2d');gx.fillStyle='#bdbdbd';gx.fillRect(0,0,256,256);for(let i=0;i<12500;i++){const v=105+Math.random()*125;gx.fillStyle=`rgba(${v},${v},${v},${Math.random()*.12})`;gx.fillRect(Math.random()*256,Math.random()*256,1+Math.random()*2,1+Math.random()*2)}
+const grain=new THREE.CanvasTexture(grainCanvas);grain.wrapS=grain.wrapT=THREE.RepeatWrapping;grain.repeat.set(2,2);grain.colorSpace=THREE.SRGBColorSpace;
+const mat=(c)=>new THREE.MeshStandardMaterial({color:c,roughness:.82,roughnessMap:grain});
+const earthCanvas=document.createElement('canvas');earthCanvas.width=earthCanvas.height=512;const ex=earthCanvas.getContext('2d');ex.fillStyle='#746b59';ex.fillRect(0,0,512,512);for(let i=0;i<5200;i++){const r=1+Math.random()*5;ex.fillStyle=['rgba(35,31,27,.10)','rgba(205,178,132,.12)','rgba(95,111,78,.13)','rgba(30,40,45,.08)'][i%4];ex.beginPath();ex.ellipse(Math.random()*512,Math.random()*512,r,r*.55,Math.random()*3.14,0,Math.PI*2);ex.fill()}const earthTex=new THREE.CanvasTexture(earthCanvas);earthTex.wrapS=earthTex.wrapT=THREE.RepeatWrapping;earthTex.repeat.set(12,12);earthTex.colorSpace=THREE.SRGBColorSpace;
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(120,120),new THREE.MeshStandardMaterial({color:0xc1b49a,map:earthTex,roughness:1}));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+function box(x,y,z,sx,sy,sz,color){let m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),mat(color));m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;scene.add(m);return m}
+function tree(x,z){let t=new THREE.Mesh(new THREE.CylinderGeometry(.18,.25,1.5,8),mat(0x624632));t.position.set(x,.75,z);t.castShadow=true;scene.add(t);let l=new THREE.Mesh(new THREE.IcosahedronGeometry(1.1,1),mat(0x47664d));l.position.set(x,2,z);l.castShadow=true;scene.add(l);let l2=new THREE.Mesh(new THREE.IcosahedronGeometry(.7,1),mat(0x58794f));l2.position.set(x+.45,2.35,z+.12);scene.add(l2)}
+// village lane and buildings
+box(0,.04,0,9,.08,48,0x927e62);
+for(let i=0;i<8;i++){let z=-20+i*6;box(-7,2,z,7,4,5,i%2?0x806a60:0x9b8069);box(-7,4.5,z,7.5,1,5,0x514c4a);box(7,2,z,7,4,5,i%2?0x786b62:0x9a775e);box(7,4.5,z,7.5,1,5,0x514744);box(-7,1.5,z+2.55,1.2,2.8,.12,0x493b34);box(7,1.5,z+2.55,1.2,2.8,.12,0x493b34)}
+for(let i=0;i<34;i++)tree((i%2?1:-1)*(12+Math.random()*10),-32+Math.random()*68);
+// Warm windows, timber braces, hanging lanterns and worn paving stones.
+for(let z=-22;z<20;z+=6){
+ for(const side of [-1,1]){
+  const wx=side*7;
+  for(const wy of [1.8,2.8]){
+   const win=box(wx-side*1.2,wy,z-1.2,.12,.62,.72,0xe6b86c);
+   win.material.emissive=new THREE.Color(0x9a5d24);win.material.emissiveIntensity=.55;
+  }
+  box(wx-side*.3,2.1,z+1.5,.12,3.5,.12,0x49382f);
+ }
+}
+for(let z=-23;z<12;z+=4){
+ const post=box(-4.7,1.7,z,.16,3.4,.16,0x49372b);
+ const lamp= new THREE.Mesh(new THREE.SphereGeometry(.22,10,8),new THREE.MeshStandardMaterial({color:0xffd68a,emissive:0xff9b3d,emissiveIntensity:1.6}));
+ lamp.position.set(-4.7,3.25,z);scene.add(lamp);
+ const glow=new THREE.PointLight(0xffa94d,.8,7);glow.position.copy(lamp.position);scene.add(glow);
+}
+for(let i=0;i<85;i++){
+ const stone=new THREE.Mesh(new THREE.BoxGeometry(.55+Math.random()*.45,.035,.35+Math.random()*.3),mat(i%3?0x9e8c76:0x756b60));
+ stone.position.set((Math.random()-.5)*8,.1,-24+Math.random()*47);stone.rotation.y=Math.random()*.5;scene.add(stone);
+}
+box(-10,1,-25,1,2,1,0x49382f);box(-10,2.15,-25,2.2,.25,1.8,0x9c6840);
+
+box(0,1.5,-25,18,3,2,0x6c5c50);box(0,3.3,-25,19,.6,2.5,0x413e43);
+// HANDCRAFTED ENVIRONMENT PASS: layered streets, timber framing, roof tiles, market props and foliage.
+const stoneMat=mat(0x746d67), timberMat=mat(0x49372d), ironMat=mat(0x343a42), mossMat=mat(0x53684c);
+function detailBox(x,y,z,w,h,d,c,rz=0){const o=box(x,y,z,w,h,d,c);o.rotation.z=rz;return o}
+function roofTile(x,y,z,w,d,c){const m=new THREE.Mesh(new THREE.BoxGeometry(w,.12,d),mat(c));m.position.set(x,y,z);m.rotation.x=-.08;m.castShadow=true;m.receiveShadow=true;scene.add(m);return m}
+// Individual roof shingles add a readable handmade silhouette to the settlement.
+for(let row=0;row<4;row++) for(let col=0;col<7;col++) for(const side of [-1,1]){
+ const x=side*(4.3+col*.78),z=-23+row*.72;
+ roofTile(x,4.65-row*.17,z,.76,.68,(row+col)%3?0x66534c:0x80665a);
+}
+// Timber beams, stone foundations and little projecting upper floors.
+for(let z=-23;z<21;z+=6) for(const side of [-1,1]){
+ const x=side*7;
+ for(const xx of [-2.7,0,2.7]) detailBox(x+xx,2.05,z, .16,4.15,.2,0x49362d);
+ detailBox(x, .28,z,7.1,.42,5.2,0x655b54);
+ detailBox(x,3.72,z,7.35,.22,5.15,0x49382f);
+ for(const dz of [-1.8,1.8]) detailBox(x,2.9,z+dz,7.1,.12,.14,0x5d4435);
+}
+// Door frames, iron hinges, handles, window sills and flower boxes.
+for(let z=-22;z<20;z+=6) for(const side of [-1,1]){
+ const x=side*7;
+ detailBox(x,1.45,z+2.58,1.55,2.75,.22,0x3d302b);
+ detailBox(x,1.42,z+2.72,1.12,2.38,.12,0x694b38);
+ detailBox(x-side*.42,1.45,z+2.81,.055,.32,.035,0xc49b58);
+ for(const wy of [1.75,2.8]){
+  detailBox(x-side*1.35,wy,z-1.2,1.12,.82,.16,0x302f37);
+  detailBox(x-side*1.35,wy,z-1.28,.82,.56,.08,0xe9b76a);
+  detailBox(x-side*1.35,wy-.48,z-1.2,1.28,.12,.32,0x654737);
+ }
+ detailBox(x-side*1.35,.92,z-1.2,1.3,.25,.5,0x49372c);
+}
+// Street furniture: barrels, crates, sacks, benches, baskets and scattered supplies.
+function barrel(x,z){
+ const b=new THREE.Mesh(new THREE.CylinderGeometry(.38,.42,.9,12),mat(0x765039));b.position.set(x,.52,z);b.castShadow=true;scene.add(b);
+ for(const y of [.24,.72]){const ring=new THREE.Mesh(new THREE.TorusGeometry(.39,.045,6,16),mat(0x343b42));ring.rotation.x=Math.PI/2;ring.position.set(x,y,z);scene.add(ring)}
+}
+function crate(x,z,size=1){const g=new THREE.Group();g.position.set(x,size*.42,z);scene.add(g);const base=new THREE.Mesh(new THREE.BoxGeometry(size,size*.84,size),mat(0x805c3e));base.castShadow=true;g.add(base);for(let i=-1;i<=1;i++){const plank=new THREE.Mesh(new THREE.BoxGeometry(size*.12,size*.86,size*1.02),mat(0x9a7047));plank.position.x=i*size*.3;g.add(plank)}for(const y of [-.28,.28]){const brace=new THREE.Mesh(new THREE.BoxGeometry(size*1.02,size*.08,size*1.02),mat(0x4c392e));brace.position.y=y;g.add(brace)}return g}
+function bench(x,z){detailBox(x,.48,z,2,.16,.55,0x76553b);for(const dx of [-.75,.75])detailBox(x+dx,.24,z,.14,.48,.5,0x49382e);for(let i=-1;i<=1;i++)detailBox(x+i*.65,.8,z+.2,.12,.65,.12,0x62442f)}
+barrel(-3.7,-10);barrel(4.1,-3);barrel(-8,-20);barrel(8,8);crate(-4.1,-15,.9);crate(4.2,-17,.85);crate(8.4,1,.75);bench(-2.8,-20);bench(3.4,5);
+// Market canopy and hanging cloth strips.
+for(const side of [-1,1]){const x=side*5.3;detailBox(x,3.5,-7,3.5,.18,2.7,0x8d463f);for(let i=0;i<7;i++)detailBox(x-1.5+i*.5,3.2,-5.8,.42,.62,.12,i%2?0xb45b48:0xd1a36a);for(const dx of [-1.55,1.55])detailBox(x+dx,2,-7,.13,3,.13,0x49372d)}
+// More natural trees: layered canopy clusters, roots, hanging vines and ground cover.
+function detailedTree(x,z,scale=1){
+ const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.17*scale,.3*scale,1.7*scale,9),mat(0x62452f));trunk.position.set(x,.85*scale,z);trunk.castShadow=true;scene.add(trunk);
+ for(let k=0;k<5;k++){const a=k*Math.PI*2/5;const limb=new THREE.Mesh(new THREE.CylinderGeometry(.045*scale,.09*scale,.85*scale,6),mat(0x62452f));limb.position.set(x+Math.cos(a)*.3*scale,1.55*scale,z+Math.sin(a)*.3*scale);limb.rotation.z=Math.cos(a)*-.55;limb.rotation.x=Math.sin(a)*.55;scene.add(limb)}
+ for(let k=0;k<9;k++){const a=k*2.4,r=(k%3)*.25*scale;const crown=new THREE.Mesh(new THREE.IcosahedronGeometry((.68+(k%3)*.12)*scale,1),mat([0x385b47,0x496d50,0x5d7953][k%3]));crown.position.set(x+Math.cos(a)*r,2.05*scale+(k%3)*.28*scale,z+Math.sin(a)*r);crown.castShadow=true;scene.add(crown)}
+ for(let k=0;k<4;k++){const root=new THREE.Mesh(new THREE.ConeGeometry(.12*scale,.65*scale,6),mat(0x62452f));root.position.set(x+(k-1.5)*.22*scale,.15*scale,z);root.rotation.z=(k-1.5)*.3;scene.add(root)}
+}
+for(let i=0;i<26;i++){const side=i%2?1:-1;const x=side*(13+Math.random()*8),z=-30+Math.random()*66;detailedTree(x,z,.75+Math.random()*.55)}
+// Grass clumps, weeds and small flowers along the muddy edges.
+for(let i=0;i<180;i++){
+ const x=(Math.random()<.5?-1:1)*(5.2+Math.random()*7),z=-29+Math.random()*56;
+ const h=.16+Math.random()*.32;const blade=new THREE.Mesh(new THREE.ConeGeometry(.055,h,4),mat(i%4?0x58734b:0x7a8150));blade.position.set(x,h/2,z);blade.rotation.z=(Math.random()-.5)*.55;scene.add(blade);
+ if(i%13===0){const flower=new THREE.Mesh(new THREE.SphereGeometry(.075,7,6),mat(0xd8b46d));flower.position.set(x,h,z);scene.add(flower)}
+}
+// Drainage channels, worn stone edging and a few puddles catch the warm sky light.
+for(const side of [-1,1]){detailBox(side*4.72,.08,0,.16,.1,48,0x4d514c);detailBox(side*5.15,.1,0,.12,.16,48,0xb5a28a)}
+for(let i=0;i<12;i++){const puddle=new THREE.Mesh(new THREE.CircleGeometry(.25+Math.random()*.45,16),new THREE.MeshStandardMaterial({color:0x617d8a,roughness:.18,metalness:.15,transparent:true,opacity:.48}));puddle.rotation.x=-Math.PI/2;puddle.position.set((Math.random()-.5)*8,.095,-24+Math.random()*46);puddle.scale.y=.45;scene.add(puddle)}
+// Distant ridge silhouettes soften the edge of the playable district.
+for(let i=0;i<18;i++){const hill=new THREE.Mesh(new THREE.IcosahedronGeometry(4+Math.random()*4,1),mat(i%2?0x536273:0x596b70));hill.scale.y=.5;hill.position.set((i-9)*8,-1.4,-39-Math.random()*7);scene.add(hill)}
+
+// Warm drifting motes, low ground mist and subtle atmospheric depth.
+const moteGroup=new THREE.Group();scene.add(moteGroup);const moteGeo=new THREE.SphereGeometry(.025,6,6);const moteMat=new THREE.MeshBasicMaterial({color:0xffd69a,transparent:true,opacity:.72});const motes=[];for(let i=0;i<46;i++){const m=new THREE.Mesh(moteGeo,moteMat);m.position.set((Math.random()-.5)*18,.4+Math.random()*4,-27+Math.random()*48);m.scale.setScalar(.5+Math.random()*1.7);moteGroup.add(m);motes.push({mesh:m,phase:Math.random()*6.28,speed:.25+Math.random()*.45})}
+const haze=new THREE.Mesh(new THREE.PlaneGeometry(45,28),new THREE.MeshBasicMaterial({color:0xc58c65,transparent:true,opacity:.075,depthWrite:false,side:THREE.DoubleSide}));haze.rotation.x=-Math.PI/2;haze.position.set(0,.16,-5);scene.add(haze);
+// Small pools of amber light give the lane a more cinematic, lived-in feel.
+for(const z of [-21,-9,3,15]){const glow=new THREE.PointLight(0xffa65f,1.05,9,2);glow.position.set(-4.6,3.1,z);scene.add(glow)}
+
+// player
+const player=new THREE.Group();scene.add(player);
+let skin=mat(0xd6a078),hairMat=mat(0x38251f),cloth=mat(0x526b78);
+const darkCloth=mat(0x303746),leather=mat(0x59402f),gold=mat(0xd3ad68),eyeWhite=mat(0xf1e7d5),iris=mat(0x46352e);
+function heroMesh(geo,material,x,y,z,scale){const m=new THREE.Mesh(geo,material);m.position.set(x,y,z);if(scale)m.scale.set(...scale);m.castShadow=true;m.receiveShadow=true;player.add(m);return m}
+// Layered tunic, collar and shoulder mantle create a readable JRPG silhouette.
+const body=heroMesh(new THREE.CapsuleGeometry(.34,.76,6,12),cloth,0,1.12,0,[1.08,1, .88]);
+heroMesh(new THREE.CylinderGeometry(.19,.34,.42,10),cloth,0,.72,0);
+heroMesh(new THREE.TorusGeometry(.27,.075,8,16),leather,0,.76,0,[1,1,.9]).rotation.x=Math.PI/2;
+const head=heroMesh(new THREE.SphereGeometry(.285,20,16),skin,0,1.91,-.015,[.94,1.12,.9]);
+heroMesh(new THREE.SphereGeometry(.13,12,10),skin,0,1.78,-.245,[.55,.48,.55]);
+// Ears, eyes, brows, nose and mouth are deliberately small and stylised.
+for(const side of [-1,1]){
+ heroMesh(new THREE.SphereGeometry(.075,10,8),skin,side*.27,1.9,0,[.65,1,.55]);
+ heroMesh(new THREE.SphereGeometry(.043,10,8),eyeWhite,side*.105,1.94,-.252,[1,.8,.5]);
+ heroMesh(new THREE.SphereGeometry(.023,8,8),iris,side*.105,1.94,-.29,[1,1,.5]);
+ heroMesh(new THREE.BoxGeometry(.12,.035,.045),hairMat,side*.105,2.04,-.25,[1,1,1]);
+}
+heroMesh(new THREE.ConeGeometry(.045,.12,8),skin,0,1.83,-.29,[.7,1,.7]);
+heroMesh(new THREE.BoxGeometry(.095,.018,.025),leather,0,1.72,-.272);
+// Distinct hair cap, swept fringe and side locks.
+heroMesh(new THREE.SphereGeometry(.305,16,12,0,Math.PI*2,0,Math.PI*.58),hairMat,0,2.06,.015,[1.04,.88,1]);
+heroMesh(new THREE.SphereGeometry(.19,12,10),hairMat,0,2.08,-.19,[1.15,.65,.65]);
+for(let i=0;i<5;i++){const spike=heroMesh(new THREE.ConeGeometry(.105,.3+(i%2)*.08,7),hairMat,(i-2)*.105,2.22+((i%2)*.04),.03);spike.rotation.z=(i-2)*-.22;spike.rotation.x=-.12}
+for(const side of [-1,1])heroMesh(new THREE.CapsuleGeometry(.07,.28,4,8),hairMat,side*.265,1.94,.015,[.85,1,.8]);
+// Tunic edging, diagonal strap, clasp and pouches.
+heroMesh(new THREE.TorusGeometry(.31,.035,6,16),gold,0,1.42,0,[1,1,.88]).rotation.x=Math.PI/2;
+const strap=heroMesh(new THREE.BoxGeometry(.11,.95,.075),leather,-.13,1.19,-.02);strap.rotation.z=-.42;
+heroMesh(new THREE.BoxGeometry(.16,.18,.055),gold,-.15,.98,-.09);
+heroMesh(new THREE.BoxGeometry(.16,.2,.16),leather,.29,.83,-.015);
+heroMesh(new THREE.BoxGeometry(.12,.14,.04),gold,.29,.84,-.105);
+// Articulated arms and bracers.
+const arms=[];
+for(const side of [-1,1]){
+ const armPivot=new THREE.Group();armPivot.position.set(side*.38,1.43,0);player.add(armPivot);arms.push(armPivot);
+ const upper=new THREE.Mesh(new THREE.CapsuleGeometry(.105,.34,4,8),cloth);upper.position.y=-.22;upper.rotation.z=side*-.12;upper.castShadow=true;armPivot.add(upper);
+ const fore=new THREE.Mesh(new THREE.CapsuleGeometry(.09,.27,4,8),skin);fore.position.set(side*.015,-.52,-.015);fore.castShadow=true;armPivot.add(fore);
+ const cuff=new THREE.Mesh(new THREE.CylinderGeometry(.105,.105,.13,10),leather);cuff.position.set(side*.015,-.42,-.015);armPivot.add(cuff);
+ const hand=new THREE.Mesh(new THREE.SphereGeometry(.105,10,8),skin);hand.position.set(side*.015,-.7,-.02);armPivot.add(hand);
+ const shoulder=new THREE.Mesh(new THREE.SphereGeometry(.19,12,10),gold);shoulder.position.set(0,-.02,0);armPivot.add(shoulder);
+}
+// Legs, boots and metal toe caps are animated independently while walking.
+const legs=[];
+for(const side of [-1,1]){
+ const pivot=new THREE.Group();pivot.position.set(side*.16,.62,0);player.add(pivot);legs.push(pivot);
+ const thigh=new THREE.Mesh(new THREE.CapsuleGeometry(.115,.32,4,8),darkCloth);thigh.position.y=-.18;thigh.castShadow=true;pivot.add(thigh);
+ const shin=new THREE.Mesh(new THREE.CapsuleGeometry(.105,.28,4,8),leather);shin.position.y=-.46;shin.castShadow=true;pivot.add(shin);
+ const boot=new THREE.Mesh(new THREE.BoxGeometry(.25,.18,.38),darkCloth);boot.position.set(0,-.62,-.07);boot.castShadow=true;pivot.add(boot);
+ const toe=new THREE.Mesh(new THREE.BoxGeometry(.22,.07,.08),gold);toe.position.set(0,-.66,-.255);pivot.add(toe);
+}
+// A short cloak sits behind the shoulders and moves subtly with the stride.
+const cloak=heroMesh(new THREE.ConeGeometry(.42,.85,8,1,true),leather,0,1.02,.24,[1,.95,.48]);cloak.rotation.x=-.12;
+const collar=heroMesh(new THREE.TorusGeometry(.25,.055,8,16),gold,0,1.55,0,[1,1,.8]);collar.rotation.x=Math.PI/2;
+
+player.position.set(0,0,8);
+function npc(x,z,name,color){let g=new THREE.Group();g.position.set(x,0,z);scene.add(g);const robe=new THREE.Mesh(new THREE.CapsuleGeometry(.39,.78,6,12),mat(color));robe.position.y=1.02;robe.castShadow=true;g.add(robe);const belt=new THREE.Mesh(new THREE.TorusGeometry(.31,.055,8,18),mat(0x8a6238));belt.rotation.x=Math.PI/2;belt.position.y=.91;g.add(belt);const head=new THREE.Mesh(new THREE.SphereGeometry(.285,20,16),mat(0xc38f6b));head.position.y=1.82;head.castShadow=true;g.add(head);const hair=new THREE.Mesh(new THREE.SphereGeometry(.29,16,12,0,Math.PI*2,0,Math.PI*.48),mat(0x30231f));hair.position.set(0,1.91,-.015);g.add(hair);for(const side of [-1,1]){const eye=new THREE.Mesh(new THREE.SphereGeometry(.027,8,8),new THREE.MeshBasicMaterial({color:0x241b19}));eye.position.set(side*.105,1.84,-.25);g.add(eye);const shoulder=new THREE.Mesh(new THREE.SphereGeometry(.19,12,10),mat(0x9c815e));shoulder.position.set(side*.36,1.43,0);g.add(shoulder)}const clasp=new THREE.Mesh(new THREE.OctahedronGeometry(.09),mat(0xd7b36e));clasp.position.set(0,1.47,-.37);g.add(clasp);g.userData.name=name;return g}
+const keeper=npc(0,-17,'Guildkeeper',0x9b7543);
+const sign=box(2,1.3,-16,.12,2,.12,0x4b382b);box(2,2.3,-16,2,.8,.18,0xc3a36a);
+const npcs=[keeper];
+const allyActor=npc(1.8,-15,'Lyra',0x547f7a);allyActor.visible=false;
+const lyraCharm=new THREE.Mesh(new THREE.OctahedronGeometry(.13),new THREE.MeshStandardMaterial({color:0x79d7ce,emissive:0x276d75,emissiveIntensity:.65}));lyraCharm.position.set(0,2.25,-.05);allyActor.add(lyraCharm);
+let cameraYaw=0,cameraPitch=.34,cameraDistance=7,move={x:0,y:0},drag=null,started=false,gateSceneSeen=false;
+let cameraPointer=null,lastLookX=0,lastLookY=0;
+const cameraTarget=new THREE.Vector3();
+function updateCamera(dt=1){
+ const horizontal=Math.cos(cameraPitch)*cameraDistance;
+ const desired=new THREE.Vector3(player.position.x+Math.sin(cameraYaw)*horizontal,player.position.y+1.15+Math.sin(cameraPitch)*cameraDistance,player.position.z+Math.cos(cameraYaw)*horizontal);
+ const smooth=1-Math.exp(-Math.max(.001,dt)*9);
+ camera.position.lerp(desired,smooth);cameraTarget.set(player.position.x,1.15,player.position.z);camera.lookAt(cameraTarget);
+}
+updateCamera(1);
+// Right-side touch/mouse drag controls the camera independently of the movement pad.
+renderer.domElement.addEventListener('pointerdown',e=>{
+ if(!started||inBattle||e.clientX<innerWidth*.34||e.clientY>innerHeight-112)return;
+ cameraPointer=e.pointerId;lastLookX=e.clientX;lastLookY=e.clientY;renderer.domElement.setPointerCapture(e.pointerId);
+});
+renderer.domElement.addEventListener('pointermove',e=>{
+ if(cameraPointer!==e.pointerId)return;
+ const dx=e.clientX-lastLookX,dy=e.clientY-lastLookY;lastLookX=e.clientX;lastLookY=e.clientY;
+ cameraYaw-=dx*.008;cameraPitch=THREE.MathUtils.clamp(cameraPitch+dy*.004,-.12,.78);
+});
+function endCameraDrag(e){if(cameraPointer===e.pointerId)cameraPointer=null;}
+renderer.domElement.addEventListener('pointerup',endCameraDrag);renderer.domElement.addEventListener('pointercancel',endCameraDrag);
+renderer.domElement.addEventListener('wheel',e=>{cameraDistance=THREE.MathUtils.clamp(cameraDistance+Math.sign(e.deltaY)*.55,4.5,10);},{passive:true});
+document.querySelector('#encounter').style.display='none';
+const stick=document.querySelector('#stick'),nub=document.querySelector('#nub');
+stick.addEventListener('pointerdown',e=>{stick.setPointerCapture(e.pointerId);move={x:0,y:0};drag='stick';setStick(e)});
+stick.addEventListener('pointermove',e=>{if(drag==='stick')setStick(e)});
+function setStick(e){let r=stick.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),len=Math.hypot(dx,dy),s=Math.min(1,48/(len||1));move={x:dx/48*s,y:dy/48*s};nub.style.transform=`translate(${move.x*35}px,${move.y*35}px)`}
+function release(){if(drag==='stick'){move={x:0,y:0};nub.style.transform='';}drag=null}
+stick.addEventListener('pointerup',release);stick.addEventListener('pointercancel',release);
+function say(name,words){document.querySelector('#speaker').textContent=name;document.querySelector('#words').textContent=words;document.querySelector('#dialog').style.display='block'}
+document.querySelector('#closeDialog').onclick=()=>document.querySelector('#dialog').style.display='none';
+document.querySelector('#talk').onclick=()=>{let d=player.position.distanceTo(keeper.position);if(d<5)say('Guildkeeper','Welcome to Underreach, '+(document.querySelector('#heroName').textContent||'traveller')+'. The Adventurers Guild is short on coin, but never short on trouble. Prove yourself, and Eryndor may yet remember your name.');else say('Underreach','The streets are quiet. Find the Guildkeeper near the far end of the lane.')};
+document.querySelector('#begin').onclick=()=>{document.querySelector('#heroName').textContent=document.querySelector('#name').value.toUpperCase();document.querySelector('#classLabel').textContent=document.querySelector('#class').value.toUpperCase();skin.color.set(document.querySelector('#skin').value);hairMat.color.set(document.querySelector('#hairColor').value);cloth.color.set(document.querySelector('#outfit').value);const hs=document.querySelector('#hair').value;player.children.filter(o=>o.material===hairMat).forEach(o=>{if(hs==='Shaved')o.visible=false;else if(hs==='Long'&&o.geometry.type==='CapsuleGeometry')o.scale.y=1.7;else if(hs==='Spiky'&&o.geometry.type==='ConeGeometry')o.visible=true;else if(hs==='Short'&&o.geometry.type==='ConeGeometry')o.visible=false;});document.querySelector('#creator').style.display='none';started=true;startMusic();playStorySequence([
+ {eyebrow:'ERYNDOR · THE AGE OF ASH',title:'WHEN THE BELLS WENT SILENT',text:'Long before the kingdoms drew their borders, a living light flowed beneath the world. Now that light is fading. Across Eryndor, old roads crumble, monsters wander into settled lands, and the great bells that once guarded the night have fallen silent.',art:'world'},
+ {eyebrow:'UNDERREACH · THE LOWER DISTRICT',title:'A NAME WITHOUT A LEGEND',text:'You arrive in Underreach with little more than worn clothes, an empty purse, and a stubborn refusal to disappear. Above the rooftops, the towers of Eryndor shine. Down here, people survive one day at a time. Your story begins where theirs are usually forgotten.',art:'hero'},
+ {eyebrow:'CHAPTER I · THE ASHEN PROMISE',title:'A LIGHT BENEATH THE STONES',text:'At dawn, a tremor passes beneath the lane. For one heartbeat, a blue-white symbol burns through the cobbles. Somewhere below the city, something answers. The Guild is looking for help. The first step is yours.',art:'sigil'}
+],()=>{showChapter('CHAPTER I  ·  THE ASHEN PROMISE');say('The Ashen Realm','The Guildhall stands at the end of the lane. Find the Guildkeeper and ask about work.');});};
+
+// --- First Light RPG systems ---
+const hero = {level:1,xp:0,xpNext:30,hp:100,maxHp:100,mp:40,maxMp:40,attack:12,defence:2,className:'Warrior',gold:0};
+let questStage=0, ratsDefeated=0, enemies=[], effects=[], lastAction=0;
+const ally={name:'Lyra',joined:false,hp:72,maxHp:72,mp:30,maxMp:30,attack:10,defence:2};
+let limitGauge=0,turnCount=0,soundEnabled=true,musicNodes=[];
+const questText=document.querySelector('#questText');
+
+function makeRat(x,z){
+ const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
+ const fur=mat(0x65515a), eye=mat(0xff654f);
+ const torso=new THREE.Mesh(new THREE.SphereGeometry(.48,12,9),fur);torso.scale.set(1,.7,1.25);torso.position.y=.48;g.add(torso);
+ const head=new THREE.Mesh(new THREE.SphereGeometry(.28,10,8),fur);head.position.set(0,.62,-.43);g.add(head);
+ for(const s of [-1,1]){
+  const e=new THREE.Mesh(new THREE.SphereGeometry(.065,10,8),eye);e.position.set(s*.16,.69,-.64);g.add(e);
+  const ear=new THREE.Mesh(new THREE.ConeGeometry(.12,.28,7),fur);ear.position.set(s*.19,.91,-.36);ear.rotation.z=s*-.22;g.add(ear);
+  const whisk=new THREE.Mesh(new THREE.CylinderGeometry(.008,.008,.38,5),mat(0xc7b8a7));whisk.position.set(s*.25,.52,-.68);whisk.rotation.z=s*.45;g.add(whisk);
+ }
+ const backSpines=new THREE.Mesh(new THREE.ConeGeometry(.22,.42,6),mat(0x40343e));backSpines.position.set(0,.9,.05);backSpines.rotation.x=.4;g.add(backSpines);
+ const tail=new THREE.Mesh(new THREE.CylinderGeometry(.035,.07,.8,6),mat(0x9a7774));tail.rotation.x=Math.PI/2;tail.position.set(0,.25,.62);g.add(tail);
+ g.userData={hp:34,maxHp:34,alive:true,hit:0};enemies.push(g);return g;
+}
+makeRat(-3,-5);makeRat(3,-9);makeRat(-2,-14);makeRat(4,-20);
+function makeWraith(x,z){
+ const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
+ const robe=new THREE.Mesh(new THREE.ConeGeometry(.82,2.15,9,2),new THREE.MeshStandardMaterial({color:0x26384d,roughness:.48,metalness:.22,emissive:0x102d43,emissiveIntensity:.5}));robe.position.y=1.05;robe.castShadow=true;g.add(robe);
+ const core=new THREE.Mesh(new THREE.SphereGeometry(.42,18,14),new THREE.MeshStandardMaterial({color:0x9bd9e6,emissive:0x3aaccd,emissiveIntensity:1.8,roughness:.25}));core.position.y=2.05;g.add(core);
+ const crown=new THREE.Mesh(new THREE.TorusGeometry(.62,.07,8,24),new THREE.MeshStandardMaterial({color:0x7fcde1,emissive:0x258cb0,emissiveIntensity:1.2,metalness:.6}));crown.position.y=2.6;crown.rotation.x=Math.PI/2;g.add(crown);
+ for(const side of [-1,1]){const shard=new THREE.Mesh(new THREE.ConeGeometry(.16,.72,6),new THREE.MeshStandardMaterial({color:0x82cce0,emissive:0x287c9c,emissiveIntensity:.7}));shard.position.set(side*.66,1.35,.04);shard.rotation.z=side*-.42;g.add(shard)}
+ g.userData={hp:178,maxHp:178,alive:true,name:'HOLLOW SENTINEL',boss:true,hit:0};enemies.push(g);return g;
+}
+
+function burst(pos,color=0xffa34d){
+ const m=new THREE.Mesh(new THREE.SphereGeometry(.32,10,8),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.85}));
+ m.position.copy(pos);scene.add(m);effects.push({mesh:m,life:.35});
+}
+
+let activeEnemy=null, inBattle=false, defending=false, battleBusy=false;
+const battle=document.querySelector('#battle');
+const cutscene=document.querySelector('#cutscene');
+const battleStage=document.querySelector('#battleStage');
+let audioCtx=null;
+function tone(freq=440,duration=.12,type='sine',volume=.035,slide=0){
+ try{audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();if(audioCtx.state==='suspended')audioCtx.resume();const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type=type;o.frequency.setValueAtTime(freq,audioCtx.currentTime);if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(35,freq+slide),audioCtx.currentTime+duration);g.gain.setValueAtTime(volume,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+duration);o.connect(g);g.connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+duration);}catch(e){}
+}
+function sfx(kind){if(kind==='slash'){tone(620,.09,'sawtooth',.045,-420);setTimeout(()=>tone(105,.13,'triangle',.05,-45),65)}else if(kind==='magic'){tone(330,.35,'sine',.04,700);setTimeout(()=>tone(880,.28,'triangle',.035,-280),130)}else if(kind==='hit'){tone(145,.16,'square',.035,-85)}else if(kind==='guard'){tone(260,.22,'triangle',.035,180)}else if(kind==='victory'){[523,659,784].forEach((n,i)=>setTimeout(()=>tone(n,.32,'sine',.04),i*140))}else if(kind==='danger'){tone(95,.35,'sawtooth',.035,-35)}}
+
+let musicStarted=false,musicGain=null;
+function startMusic(){
+ if(!soundEnabled||musicStarted)return;
+ try{audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();if(audioCtx.state==='suspended')audioCtx.resume();musicGain=audioCtx.createGain();musicGain.gain.value=.018;musicGain.connect(audioCtx.destination);
+  const notes=[110,164.81,220,164.81,130.81,196,261.63,196];notes.forEach((f,i)=>{const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type='sine';o.frequency.value=f;g.gain.value=.14;const filter=audioCtx.createBiquadFilter();filter.type='lowpass';filter.frequency.value=480;o.connect(filter);filter.connect(g);g.connect(musicGain);o.start(audioCtx.currentTime+i*.01);});
+  musicStarted=true;
+ }catch(e){}
+}
+document.querySelector('#soundToggle').onclick=()=>{soundEnabled=!soundEnabled;document.querySelector('#soundToggle').textContent=soundEnabled?'♪ SOUND ON':'♪ SOUND OFF';if(!soundEnabled&&musicGain)musicGain.gain.setTargetAtTime(0,audioCtx.currentTime,.08);else if(soundEnabled){musicStarted=false;startMusic();}};
+
+function animateStage(action){battleStage.classList.remove('attack-hero','attack-enemy','cast','hit','hero-hit','ally-strike');void battleStage.offsetWidth;battleStage.classList.add(action);if(action==='attack-hero'){sfx('slash');setTimeout(()=>{battleStage.classList.add('hit');const f=document.createElement('div');f.className='fx-flash';document.querySelector('#battleFX').appendChild(f);setTimeout(()=>f.remove(),240)},230)}else if(action==='cast'){sfx('magic');setTimeout(()=>{const f=document.createElement('div');f.className='fx-flash';f.style.background='linear-gradient(120deg,#78caff88,#fff)';document.querySelector('#battleFX').appendChild(f);setTimeout(()=>f.remove(),260)},400)}else if(action==='attack-enemy'){sfx('danger');setTimeout(()=>battleStage.classList.add('hero-hit'),260)} }
+let encounterCutsceneTimer=null;
+function playEncounterCutscene(e){
+ const first=hero.level===1&&ratsDefeated===0,boss=!!e.userData.boss;
+ battleStage.classList.toggle('boss',boss);
+ document.querySelector('#cutsceneEyebrow').textContent=boss?'THE OLD AQUEDUCT · WARDEN AWAKENED':first?'UNDERREACH · FIRST CONTACT':'UNDERREACH · HOSTILE CONTACT';
+ document.querySelector('#cutsceneTitle').textContent=boss?'THE HOLLOW SENTINEL':first?'TEETH IN THE ASH':'THE ROAD BITES BACK';
+ document.querySelector('#cutsceneText').textContent=boss?'The seal breaks with a sound like a thousand distant bells. A towering shape rises from the flooded dark, its hollow face lit by the same blue sigil that marked your hand. It speaks without a mouth: “Bearer… return what was taken.”':'A scrape echoes behind the broken cart. A creature unfolds from the rubble, its ember eyes reflecting the strange blue light pulsing between the stones. It does not hunt for food. It is guarding something.';
+ cutscene.style.display='flex';sfx('danger');
+ const btn=document.querySelector('#cutsceneContinue');btn.textContent='DRAW YOUR WEAPON';btn.onclick=()=>{clearTimeout(encounterCutsceneTimer);cutscene.style.display='none';battle.style.display='block';battleButtons(true);battleMessage(boss?'The Hollow Sentinel stirs. Its core pulses with ancient light.':first?'The Ash Rat lunges from the rubble.':'The enemy blocks your path. Choose your action.');document.querySelector('#battleHint').textContent=ally.joined?'YOUR TURN · Lyra supports you every other round.':'YOUR TURN · Choose an action';};
+ clearTimeout(encounterCutsceneTimer);encounterCutsceneTimer=setTimeout(()=>{if(cutscene.style.display!=='none')btn.click()},6500);
+}
+function playStorySequence(pages,onComplete){
+ let index=0;
+ const eyebrow=document.querySelector('#cutsceneEyebrow'),title=document.querySelector('#cutsceneTitle'),copy=document.querySelector('#cutsceneText'),btn=document.querySelector('#cutsceneContinue'),art=document.querySelector('#cutsceneArt');
+ const render=()=>{const page=pages[index];eyebrow.textContent=page.eyebrow;title.textContent=page.title;copy.textContent=page.text;btn.textContent=index===pages.length-1?'ENTER THE WORLD':'CONTINUE';art.style.filter=page.art==='sigil'?'hue-rotate(125deg) saturate(1.5)':page.art==='world'?'hue-rotate(18deg) brightness(1.12)':'';art.style.transform='translateY(0)';art.animate([{opacity:.25,transform:'translateY(8px) scale(.98)'},{opacity:1,transform:'translateY(0) scale(1)'}],{duration:520,easing:'ease-out'});};
+ cutscene.style.display='flex';render();sfx('magic');
+ btn.onclick=()=>{index++;if(index<pages.length){render();sfx('guard')}else{cutscene.style.display='none';btn.onclick=null;if(onComplete)onComplete();}};
+}
+function showChapter(label){
+ const toast=document.querySelector('#chapterToast');toast.textContent=label;toast.classList.add('show');setTimeout(()=>toast.classList.remove('show'),3200);
+}
+
+function nearestEnemy(range=3.4){
+ let best=null,dist=range;
+ for(const e of enemies){if(!e.userData.alive)continue;const d=player.position.distanceTo(e.position);if(d<dist){best=e;dist=d}}
+ return best;
+}
+function refreshHUD(){
+ document.querySelector('#level').textContent=hero.level;
+ document.querySelector('#xp').textContent=hero.xp+'/'+hero.xpNext;
+ document.querySelector('#hp').textContent=Math.max(0,Math.ceil(hero.hp))+'/'+hero.maxHp;
+ document.querySelector('#mp').textContent=Math.ceil(hero.mp)+'/'+hero.maxMp;
+ document.querySelector('#partyHp').textContent=Math.max(0,Math.ceil(hero.hp))+'/'+hero.maxHp;
+ document.querySelector('#partyMp').textContent=Math.ceil(hero.mp)+'/'+hero.maxMp;
+document.querySelector('#limitFill').style.width=limitGauge+'%';document.querySelector('#limitLabel').textContent='LIMIT '+limitGauge+'%';
+document.querySelector('#allyHp').textContent=ally.hp+'/'+ally.maxHp;document.querySelector('#allyMp').textContent=ally.mp+'/'+ally.maxMp;
+document.querySelector('#cmdLimit').disabled=limitGauge<100||!inBattle;document.querySelector('#cmdCombo').disabled=!ally.joined||hero.mp<10||!inBattle;
+}
+function setQuest(t){questText.textContent=t}
+function gainXP(n){
+ hero.xp+=n;
+ while(hero.xp>=hero.xpNext){hero.xp-=hero.xpNext;hero.level++;hero.xpNext=Math.floor(hero.xpNext*1.45);hero.maxHp+=12;hero.maxMp+=6;hero.attack+=3;hero.hp=hero.maxHp;hero.mp=hero.maxMp;say('LEVEL UP!','Level '+hero.level+' reached. Your vitality and magical reserves have grown.');}
+ refreshHUD();
+}
+function battleMessage(t){document.querySelector('#battleMessage').textContent=t}
+function battleButtons(enabled=true){
+ for(const id of ['cmdFight','cmdMagic','cmdDefend','cmdSkill','cmdItem','cmdRun','cmdInspect'])document.querySelector('#'+id).disabled=!enabled;document.querySelector('#cmdLimit').disabled=!enabled||limitGauge<100;document.querySelector('#cmdCombo').disabled=!enabled||!ally.joined||hero.mp<10;
+}
+function startEncounter(e){
+ if(!started||inBattle||!e||!e.userData.alive)return;
+ activeEnemy=e;inBattle=true;defending=false;battle.style.display='block';battleButtons(false);
+ document.querySelector('#battleEnemy').textContent=(activeEnemy.userData.name||'ASH RAT')+'  ·  HP '+Math.max(0,e.userData.hp)+'/'+e.userData.maxHp;
+ document.querySelector('#partyName').textContent=document.querySelector('#heroName').textContent;
+ document.querySelector('#fighterHeroName').textContent=document.querySelector('#heroName').textContent;document.querySelector('#allyCard').style.display=ally.joined?'block':'none';document.querySelector('#allyFigure').style.display=ally.joined?'flex':'none';turnCount=0;
+ document.querySelector('#battleHint').textContent='A hostile presence approaches...';
+ refreshHUD();playEncounterCutscene(e);
+}
+function updateBattleEnemy(){
+ if(!activeEnemy)return;
+ document.querySelector('#battleEnemy').textContent=(activeEnemy.userData.name||'ASH RAT')+'  ·  HP '+Math.max(0,activeEnemy.userData.hp)+'/'+activeEnemy.userData.maxHp;
+}
+function enemyTurn(){
+ if(!inBattle||!activeEnemy)return;
+ battleButtons(false);
+ setTimeout(()=>{
+  if(!inBattle||!activeEnemy)return;
+  animateStage('attack-enemy');const raw=7+Math.floor(Math.random()*6);
+  const dmg=Math.max(1,raw-hero.defence-(defending?9:0));
+  hero.hp=Math.max(0,hero.hp-dmg);limitGauge=Math.min(100,limitGauge+Math.ceil(dmg*.9));defending=false;refreshHUD();
+  sfx('hit');battleMessage('The Ash Rat lunges! '+dmg+' damage.');
+  if(hero.hp<=0){battleMessage('You have fallen. The Guildkeeper drags you to safety. You awaken with 1 HP.');setTimeout(()=>{hero.hp=1;refreshHUD();finishBattle(false)},1300);return}
+  document.querySelector('#battleHint').textContent='Your turn — choose your next command.';
+  battleButtons(true);
+ },650);
+}
+function finishBattle(victory){
+ const defeated=activeEnemy;
+ if(victory&&defeated){
+  defeated.userData.alive=false;scene.remove(defeated);if(!defeated.userData.boss)ratsDefeated++;hero.gold+=defeated.userData.boss?80:6;gainXP(defeated.userData.boss?110:18);if(defeated.userData.boss){questStage=4;setQuest('The Warden has fallen. The blue sigil remains.');showChapter('CHAPTER II COMPLETE  ·  THE VOICE BELOW');}
+  burst(player.position.clone().add(new THREE.Vector3(0,1.1,0)),0xf5cf79);
+  if(!defeated.userData.boss&&questStage>=1){if(ratsDefeated>=3){questStage=2;setQuest('Return to the Guildkeeper.');say('Quest updated','Three Ash Rats defeated. Return to the Guildkeeper for your reward.')}else setQuest('Ash Rats defeated: '+ratsDefeated+'/3')}
+  sfx('victory');battleMessage(defeated.userData.boss?'WARDEN DEFEATED!  ·  +110 XP  ·  +80 GOLD':'VICTORY!  ·  +18 XP  ·  +6 GOLD');
+ }else if(!victory)battleMessage('You escaped the encounter.');
+ activeEnemy=null;inBattle=false;cutscene.style.display='none';clearTimeout(encounterCutsceneTimer);battleButtons(false);
+ setTimeout(()=>{battle.style.display='none';refreshHUD();},victory?1050:450);
+}
+function playerAction(kind){
+ if(!inBattle||battleBusy||!activeEnemy)return;
+ battleBusy=true;battleButtons(false);
+ const e=activeEnemy;
+ if(kind==='inspect'){battleMessage('ASH RAT · A scavenger warped by the blue pulse beneath Underreach. It is quick, but its hide is thin.');battleBusy=false;battleButtons(true);return}
+ if(kind==='fight'){
+  const dmg=hero.attack+Math.floor(Math.random()*8)+5;e.userData.hp-=dmg;limitGauge=Math.min(100,limitGauge+18);animateStage('attack-hero');
+  burst(e.position.clone().add(new THREE.Vector3(0,.6,0)),0xffb45d);
+  battleMessage('You strike the Ash Rat for '+dmg+' damage.');
+ }else if(kind==='magic'){
+  if(hero.mp<12){battleMessage('Not enough MP. Choose another command.');battleBusy=false;battleButtons(true);return}
+  hero.mp-=12;const dmg=29+hero.level*6+Math.floor(Math.random()*8);limitGauge=Math.min(100,limitGauge+12);e.userData.hp-=dmg;animateStage('cast');
+  burst(e.position.clone().add(new THREE.Vector3(0,.8,0)),0xff8c37);refreshHUD();
+  battleMessage('EMBER BOLT! A blazing spell deals '+dmg+' damage.');
+ }else if(kind==='power'){
+  if(hero.mp<8){battleMessage('Not enough MP for Power Strike.');battleBusy=false;battleButtons(true);return}
+  hero.mp-=8;const dmg=hero.attack+24+Math.floor(Math.random()*13);limitGauge=Math.min(100,limitGauge+24);e.userData.hp-=dmg;animateStage('attack-hero');burst(e.position.clone().add(new THREE.Vector3(0,.8,0)),0x9bd8ff);refreshHUD();battleMessage('POWER STRIKE! A crushing blow deals '+dmg+' damage.');
+ }else if(kind==='defend'){
+  defending=true;animateStage('cast');sfx('guard');battleMessage('You take a guarded stance. Incoming damage will be reduced.');
+ }else if(kind==='item'){
+  if(hero.hp>=hero.maxHp){battleMessage('Your HP is already full.');battleBusy=false;battleButtons(true);return}
+  hero.hp=Math.min(hero.maxHp,hero.hp+35);refreshHUD();sfx('magic');battleMessage('You use a Potion and restore 35 HP.');
+ }else if(kind==='run'){
+  if(Math.random()<.72){battleMessage('You retreat safely from the encounter.');battleBusy=false;setTimeout(()=>finishBattle(false),550);return}
+  battleMessage('You cannot escape! The Ash Rat blocks your path.');
+ }
+ updateBattleEnemy();
+ if(e.userData.hp<=0){battleBusy=false;finishBattle(true);return}
+ if(kind==='limit'){limitGauge=0;const dmg=hero.attack*3+42+Math.floor(Math.random()*18);e.userData.hp-=dmg;animateStage('attack-hero');burst(e.position.clone().add(new THREE.Vector3(0,1,0)),0xffe08a);sfx('magic');battleMessage('DAWNBREAKER! Barb releases the stored force in a sweeping arc for '+dmg+' damage.');updateBattleEnemy();if(e.userData.hp<=0){battleBusy=false;finishBattle(true);return}}
+ if(kind==='combo'){hero.mp-=10;const dmg=hero.attack+ally.attack+36;e.userData.hp-=dmg;animateStage('ally-strike');burst(e.position.clone().add(new THREE.Vector3(0,1,0)),0x75d9c5);battleMessage('TWIN FANG! Lyra pins the target as Barb strikes for '+dmg+' damage.');refreshHUD();updateBattleEnemy();if(e.userData.hp<=0){battleBusy=false;finishBattle(true);return}}
+ if(kind==='run'){battleBusy=false;enemyTurn();return}
+ turnCount++;
+ if(ally.joined&&turnCount%2===0&&e.userData.hp>0){setTimeout(()=>{if(!inBattle||!activeEnemy)return;const aidmg=ally.attack+Math.floor(Math.random()*7);e.userData.hp-=aidmg;animateStage('ally-strike');burst(e.position.clone().add(new THREE.Vector3(0,.7,0)),0x70d7c4);battleMessage('LYRA · QUICK SHOT! '+aidmg+' damage.');updateBattleEnemy();refreshHUD();if(e.userData.hp<=0){battleBusy=false;finishBattle(true);return}setTimeout(()=>{battleBusy=false;enemyTurn()},420)},360);return}
+ setTimeout(()=>{battleBusy=false;enemyTurn()},450);
+}
+document.querySelector('#cmdFight').onclick=()=>playerAction('fight');
+document.querySelector('#cmdMagic').onclick=()=>playerAction('magic');
+document.querySelector('#cmdDefend').onclick=()=>playerAction('defend');
+document.querySelector('#cmdSkill').onclick=()=>playerAction('power');
+document.querySelector('#cmdItem').onclick=()=>playerAction('item');
+document.querySelector('#cmdRun').onclick=()=>playerAction('run');
+document.querySelector('#cmdLimit').onclick=()=>playerAction('limit');
+document.querySelector('#cmdCombo').onclick=()=>playerAction('combo');
+document.querySelector('#cmdInspect').onclick=()=>playerAction('inspect');
+document.querySelector('#encounter').onclick=()=>startEncounter(nearestEnemy(4.2));
+document.querySelector('#talk').onclick=()=>{
+ if(inBattle)return;
+ if(ally.joined&&player.position.distanceTo(allyActor.position)<3.5){say('Lyra','The old aqueduct is sealed with a ward from before the Ash War. That blue pulse is coming from beneath it. We need to find a key in the Guild archives.');return}
+ const d=player.position.distanceTo(keeper.position);
+ if(d>=5){say('Underreach','The Guildkeeper is near the far end of the lane. Follow the lanterns north.');return}
+ if(questStage===0){questStage=1;setQuest('Defeat 3 Ash Rats: '+ratsDefeated+'/3');say('Guildkeeper','The lower lane is crawling with Ash Rats. They have been driven out of the old drainage tunnels by something deeper below. Defeat three and return to me. And remember: the first monster you face is rarely the thing you should fear.');}
+ else if(questStage===1)say('Guildkeeper','The Ash Rats are still out there. Approach one and begin an encounter. Defeat three, then return to me.');
+ else if(questStage===2){questStage=3;hero.gold+=25;gainXP(25);ally.joined=true;allyActor.visible=true;document.querySelector('#allyCard').style.display='block';setQuest('NEW: Follow Lyra to the sealed aqueduct.');say('Guildkeeper','You did well. Take these 25 gold coins and your first guild marks. And take Lyra with you. She knows the old aqueduct paths. Something has been calling from beneath the stones.');showChapter('CHAPTER II  ·  THE VOICE BELOW');}
+ else if(questStage===3){say('Lyra','I heard it again last night. Not a voice exactly — more like a memory trying to become a sound. The sealed aqueduct is north of here. Stay close.');}
+ else say('Guildkeeper','Keep growing stronger. The road beyond Underreach will test you.');
+};
+function updateRats(dt){
+ for(const e of enemies){if(!e.userData.alive)continue;
+  // Enemies stay visible in the world; they only engage when the player chooses to approach.
+  e.rotation.y+=Math.sin(performance.now()*.001+e.position.x)*dt*.12;
+ }
+ for(let i=effects.length-1;i>=0;i--){let fx=effects[i];fx.life-=dt;fx.mesh.scale.multiplyScalar(1+dt*3);fx.mesh.material.opacity=Math.max(0,fx.life*2.5);if(fx.life<=0){scene.remove(fx.mesh);effects.splice(i,1)}}
+}
+
+
+const clock=new THREE.Clock();
+function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.04);if(started){
+ if(!inBattle&&cutscene.style.display!=='flex'){
+  let forward=-move.y,side=move.x,dx=side,dz=-forward,l=Math.hypot(dx,dz);
+  if(l>.01){
+  // Input is camera-relative: up always means away from the camera, even after orbiting.
+  const forwardX=-Math.sin(cameraYaw),forwardZ=-Math.cos(cameraYaw),rightX=Math.cos(cameraYaw),rightZ=-Math.sin(cameraYaw);
+  let worldX=(rightX*side+forwardX*forward),worldZ=(rightZ*side+forwardZ*forward),wl=Math.hypot(worldX,worldZ)||1;worldX/=wl;worldZ/=wl;
+  const speed=4.15*Math.min(1,l);player.position.x=THREE.MathUtils.clamp(player.position.x+worldX*dt*speed,-10,10);player.position.z=THREE.MathUtils.clamp(player.position.z+worldZ*dt*speed,-29,20);
+  const face=Math.atan2(worldX,worldZ),turn=Math.atan2(Math.sin(face-player.rotation.y),Math.cos(face-player.rotation.y));player.rotation.y+=turn*Math.min(1,dt*12);
+  const stride=performance.now()*.013;legs.forEach((leg,i)=>{leg.rotation.x=Math.sin(stride+i*Math.PI)*.42});arms.forEach((arm,i)=>{arm.rotation.x=-Math.sin(stride+i*Math.PI)*.28});body.position.y=1.12+Math.abs(Math.sin(stride*2))*.025;
+ }else{legs.forEach(leg=>leg.rotation.x=THREE.MathUtils.damp(leg.rotation.x,0,8,dt));arms.forEach(arm=>arm.rotation.x=THREE.MathUtils.damp(arm.rotation.x,0,8,dt));body.position.y=THREE.MathUtils.lerp(body.position.y,1.12,Math.min(1,dt*8))}
+  if(ally.joined){const follow=new THREE.Vector3(player.position.x-1.15,0,player.position.z+1.25);allyActor.position.lerp(follow,1-Math.exp(-dt*3.2));allyActor.lookAt(player.position.x,0,player.position.z);}
+  if(questStage===3&&ally.joined&&!gateSceneSeen&&player.position.z<-23){gateSceneSeen=true;playStorySequence([
+ {eyebrow:'THE OLD AQUEDUCT · SEALED SINCE THE ASH WAR',title:'THE STONE REMEMBERS',text:'Lyra places her palm against the gate. The blue symbol beneath the stones answers, tracing a pattern across the ironwork. A voice — distant, almost familiar — speaks a name neither of you recognises.',art:'sigil'},
+ {eyebrow:'A SIGNAL FROM BELOW',title:'SOMEONE IS STILL THERE',text:'The gate shudders. For a breath, the lane disappears and you see a vast underground sea beneath a sky of broken stars. Then the vision collapses. The seal remains closed, but a new mark glows on your hand.',art:'world'}
+ ],()=>{setQuest('The Hollow Sentinel has awakened.');say('Lyra','That was no ordinary ward. Stay behind me!');const warden=makeWraith(0,-25.2);setTimeout(()=>startEncounter(warden),650);});}
+  updateCamera(dt);updateRats(dt);
+  const close=nearestEnemy(4.2);const encounterBtn=document.querySelector('#encounter');
+  encounterBtn.style.display=close?'block':'none';encounterBtn.textContent=close?'ENCOUNTER':'';
+ }else{document.querySelector('#encounter').style.display='none'}
+ }const t=performance.now()*.001;for(const q of motes){q.mesh.position.y+=Math.sin(t*q.speed+q.phase)*.0008;q.mesh.position.x+=Math.sin(t*.22+q.phase)*.0012;}haze.material.opacity=.055+Math.sin(t*.35)*.012;renderer.render(scene,camera)}
+animate();
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(devicePixelRatio,matchMedia('(max-width: 700px)').matches?2:2.5));renderer.setSize(innerWidth,innerHeight)});
+</script></body></html>
