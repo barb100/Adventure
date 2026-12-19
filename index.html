@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>The Ashen Realm — First Light</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101522;color:#fff;font-family:system-ui,-apple-system,sans-serif}
+#game{position:fixed;inset:0}canvas{display:block}
+#hud{position:fixed;inset:0;pointer-events:none}
+.panel{background:#101827dd;border:1px solid #91a8c566;border-radius:14px;padding:10px 13px;backdrop-filter:blur(8px);box-shadow:0 5px 22px #0006}
+#brand{position:absolute;top:12px;left:12px;font-weight:800;letter-spacing:.08em;font-size:13px}
+#status{position:absolute;top:12px;right:12px;font-size:12px;text-align:right}
+#help{position:absolute;left:50%;top:12px;transform:translateX(-50%);font-size:12px;text-align:center;max-width:45vw}
+#dialog{position:absolute;bottom:110px;left:50%;transform:translateX(-50%);width:min(560px,90vw);display:none;pointer-events:auto}
+#dialog button,#creator button{background:#d6a85b;color:#20170b;border:0;border-radius:10px;padding:9px 14px;font-weight:700}
+#controls{position:absolute;bottom:20px;left:20px;right:20px;display:flex;justify-content:space-between;align-items:end;pointer-events:auto}
+#stick{width:126px;height:126px;border-radius:50%;background:#dce8ff22;border:2px solid #dce8ff66;position:relative;touch-action:none}
+#nub{position:absolute;width:48px;height:48px;border-radius:50%;background:#dce8ff99;left:37px;top:37px}
+.actions{display:flex;gap:10px;align-items:end}
+.actions button{width:62px;height:62px;border-radius:50%;border:1px solid #fff8;background:#17263dcc;color:white;font-weight:700}
+#creator{position:fixed;inset:0;background:linear-gradient(#111827ee,#182337f2);display:flex;align-items:center;justify-content:center;padding:18px;z-index:5}
+#creator .card{width:min(520px,100%);max-height:92vh;overflow:auto}
+#creator h1{margin:0 0 5px;font-size:26px}#creator p{color:#c4d0df;margin:0 0 15px}
+#creator label{display:block;font-size:13px;color:#d5dfeb;margin:10px 0 4px}
+#creator input,#creator select{width:100%;padding:10px;border-radius:9px;border:1px solid #60728a;background:#202d40;color:white}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#creator button{margin-top:16px;width:100%;font-size:16px}
+@media(max-width:600px){#help{top:66px;max-width:80vw}#status{top:12px}#controls{bottom:15px}#stick{width:112px;height:112px}#nub{left:31px;top:31px}}
+</style>
+</head>
+<body>
+<div id="game"></div>
+<div id="hud">
+ <div id="brand" class="panel">THE ASHEN REALM · FIRST LIGHT</div>
+ <div id="status" class="panel">UNDERREACH<br><span id="heroName">BARB</span> · ADVENTURER</div>
+ <div id="help" class="panel">Explore Underreach · Move with the left pad · Drag to look around</div>
+ <div id="dialog" class="panel"><b id="speaker">Guildkeeper</b><p id="words">Welcome to Underreach, traveller.</p><button id="closeDialog">Close</button></div>
+ <div id="controls"><div id="stick"><div id="nub"></div></div><div class="actions"><button id="talk">TALK</button><button id="jump">JUMP</button></div></div>
+</div>
+<div id="creator"><div class="card panel">
+<h1>Create your adventurer</h1><p>Your journey begins in the slums of Underreach, Eryndor.</p>
+<label>Character name</label><input id="name" value="Barb" maxlength="18">
+<div class="grid">
+<div><label>Class</label><select id="class"><option>Warrior</option><option>Rogue</option><option>Mage</option><option>Cleric</option><option>Ranger</option><option>Paladin</option></select></div>
+<div><label>Skin tone</label><select id="skin"><option value="#d6a078">Warm tan</option><option value="#f0c7a1">Fair</option><option value="#986044">Deep brown</option><option value="#c58b68">Olive</option><option value="#75452f">Dark</option><option value="#e7b89a">Peach</option></select></div>
+<div><label>Hairstyle</label><select id="hair"><option>Short</option><option>Spiky</option><option>Long</option><option>Shaggy</option><option>Shaved</option></select></div>
+<div><label>Hair colour</label><select id="hairColor"><option value="#38251f">Dark brown</option><option value="#171717">Black</option><option value="#d7b45c">Blond</option><option value="#9d4439">Auburn</option><option value="#aeb9c8">Silver</option><option value="#624c91">Violet</option></select></div>
+</div>
+<label>Starting outfit</label><select id="outfit"><option value="#526b78">Wanderer's clothes</option><option value="#7a393b">Red-trimmed tunic</option><option value="#34394e">Shadow leathers</option><option value="#8b7544">Apprentice robes</option></select>
+<button id="begin">Begin your journey</button>
+</div></div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+const host=document.querySelector('#game');
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x9bb5c8);scene.fog=new THREE.Fog(0x9bb5c8,24,75);
+const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,150);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;host.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xdceaff,0x51453b,2));
+const sun=new THREE.DirectionalLight(0xffe0ad,2.2);sun.position.set(-12,22,10);sun.castShadow=true;scene.add(sun);
+const mat=(c)=>new THREE.MeshStandardMaterial({color:c,roughness:.88});
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(120,120),mat(0x657b58));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+function box(x,y,z,sx,sy,sz,color){let m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),mat(color));m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;scene.add(m);return m}
+function tree(x,z){let t=new THREE.Mesh(new THREE.CylinderGeometry(.18,.25,1.5,7),mat(0x624632));t.position.set(x,.75,z);scene.add(t);let l=new THREE.Mesh(new THREE.IcosahedronGeometry(1.1,1),mat(0x47664d));l.position.set(x,2,z);l.castShadow=true;scene.add(l)}
+// village lane and buildings
+box(0,.04,0,9,.08,48,0x927e62);
+for(let i=0;i<8;i++){let z=-20+i*6;box(-7,2,z,7,4,5,i%2?0x806a60:0x9b8069);box(-7,4.5,z,7.5,1,5,0x514c4a);box(7,2,z,7,4,5,i%2?0x786b62:0x9a775e);box(7,4.5,z,7.5,1,5,0x514744);box(-7,1.5,z+2.55,1.2,2.8,.12,0x493b34);box(7,1.5,z+2.55,1.2,2.8,.12,0x493b34)}
+for(let i=0;i<24;i++)tree((i%2?1:-1)*(12+Math.random()*10),-25+Math.random()*55);
+box(0,1.5,-25,18,3,2,0x6c5c50);box(0,3.3,-25,19,.6,2.5,0x413e43);
+// player
+const player=new THREE.Group();scene.add(player);
+let skin=mat(0xd6a078),hairMat=mat(0x38251f),cloth=mat(0x526b78);
+const body=new THREE.Mesh(new THREE.CapsuleGeometry(.38,.85,4,8),cloth);body.position.y=1.05;body.castShadow=true;player.add(body);
+const head=new THREE.Mesh(new THREE.SphereGeometry(.3,12,10),skin);head.position.y=1.85;head.castShadow=true;player.add(head);
+const hair=new THREE.Mesh(new THREE.SphereGeometry(.32,12,8,0,Math.PI*2,0,Math.PI/2),hairMat);hair.position.y=2.02;player.add(hair);
+const legs=[];for(let x of [-.17,.17]){let leg=new THREE.Mesh(new THREE.CapsuleGeometry(.13,.48,3,6),mat(0x343d4b));leg.position.set(x,.35,0);player.add(leg);legs.push(leg)}
+player.position.set(0,0,8);
+function npc(x,z,name,color){let g=new THREE.Group();g.position.set(x,0,z);scene.add(g);let b=new THREE.Mesh(new THREE.CapsuleGeometry(.36,.8,4,8),mat(color));b.position.y=1;g.add(b);let h=new THREE.Mesh(new THREE.SphereGeometry(.29,12,8),mat(0xc38f6b));h.position.y=1.8;g.add(h);g.userData.name=name;return g}
+const keeper=npc(0,-17,'Guildkeeper',0x9b7543);
+const sign=box(2,1.3,-16,.12,2,.12,0x4b382b);box(2,2.3,-16,2,.8,.18,0xc3a36a);
+const npcs=[keeper];
+let yaw=0,pitch=.22,move={x:0,y:0},drag=null,started=false;
+function updateCamera(){camera.position.set(player.position.x+Math.sin(yaw)*7,player.position.y+4+pitch*4,player.position.z+Math.cos(yaw)*7);camera.lookAt(player.position.x,1.25,player.position.z)}
+updateCamera();
+const stick=document.querySelector('#stick'),nub=document.querySelector('#nub');
+stick.addEventListener('pointerdown',e=>{stick.setPointerCapture(e.pointerId);move={x:0,y:0};drag='stick';setStick(e)});
+stick.addEventListener('pointermove',e=>{if(drag==='stick')setStick(e)});
+function setStick(e){let r=stick.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),len=Math.hypot(dx,dy),s=Math.min(1,48/(len||1));move={x:dx/48*s,y:dy/48*s};nub.style.transform=`translate(${move.x*35}px,${move.y*35}px)`}
+function release(){if(drag==='stick'){move={x:0,y:0};nub.style.transform='';}drag=null}
+stick.addEventListener('pointerup',release);stick.addEventListener('pointercancel',release);
+renderer.domElement.addEventListener('pointerdown',e=>{if(e.clientY<innerHeight-145){drag='look';renderer.domElement.setPointerCapture(e.pointerId);}});
+renderer.domElement.addEventListener('pointermove',e=>{if(drag==='look'){yaw-=(e.movementX||0)*.006;pitch=Math.max(-.15,Math.min(.65,pitch+(e.movementY||0)*.002));}});
+renderer.domElement.addEventListener('pointerup',()=>{if(drag==='look')drag=null});
+document.querySelector('#jump').onclick=()=>{player.position.y=.8;setTimeout(()=>player.position.y=0,450)};
+function say(name,words){document.querySelector('#speaker').textContent=name;document.querySelector('#words').textContent=words;document.querySelector('#dialog').style.display='block'}
+document.querySelector('#closeDialog').onclick=()=>document.querySelector('#dialog').style.display='none';
+document.querySelector('#talk').onclick=()=>{let d=player.position.distanceTo(keeper.position);if(d<5)say('Guildkeeper','Welcome to Underreach, '+(document.querySelector('#heroName').textContent||'traveller')+'. The Adventurers Guild is short on coin, but never short on trouble. Prove yourself, and Eryndor may yet remember your name.');else say('Underreach','The streets are quiet. Find the Guildkeeper near the far end of the lane.')};
+document.querySelector('#begin').onclick=()=>{document.querySelector('#heroName').textContent=document.querySelector('#name').value.toUpperCase();skin.color.set(document.querySelector('#skin').value);hairMat.color.set(document.querySelector('#hairColor').value);cloth.color.set(document.querySelector('#outfit').value);document.querySelector('#creator').style.display='none';started=true};
+const clock=new THREE.Clock();
+function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.04);if(started){let forward=-move.y,side=move.x;let dx=(Math.sin(yaw)*forward+Math.cos(yaw)*side),dz=(Math.cos(yaw)*forward-Math.sin(yaw)*side);let l=Math.hypot(dx,dz);if(l>.01){player.position.x+=dx/l*dt*4;player.position.z+=dz/l*dt*4;player.rotation.y=Math.atan2(dx,dz);legs.forEach((leg,i)=>leg.position.y=.35+Math.sin(performance.now()*.012+i*Math.PI)*.07)}updateCamera()}renderer.render(scene,camera)}
+animate();
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+</script></body></html>
